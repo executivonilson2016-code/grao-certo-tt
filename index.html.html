@@ -1,0 +1,1793 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="GrãoCerto v4.0 - Classificador Digital de Grãos com IA">
+<meta name="theme-color" content="#1a4731">
+<title>GrãoCerto — Classificador Digital de Grãos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --v1:#1a4731;--v2:#2d6a4f;--v3:#52b788;--vp:#d8f3dc;--vf:#f0faf2;
+  --al:#1a3a5c;--ou:#c9960c;--op:#fef6e4;--ol:#f4d03f;
+  --bg:#faf8f3;--be:#f0ebe0;--b2:#e8e0d0;
+  --c1:#1e1e1c;--c2:#4a4a46;--c3:#8a8a84;--c4:#d0cfc8;--wh:#ffffff;
+  --tr:all .22s cubic-bezier(.4,0,.2,1);
+  --red:#b71c1c;--redbg:#fde8e8;--warn:#e65100;--warnbg:#fff3e0;
+}
+[data-dark="1"]{--bg:#131512;--be:#1e2420;--b2:#2a3330;--wh:#1a2320;--c1:#e8ede8;--c2:#9aada0;--c3:#5a7068;--c4:#2a3330;--vp:#0d2418;--vf:#0d2418;--op:#1e1a0a;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--c1);min-height:100vh;transition:background .3s,color .3s}
+
+/* ONBOARDING */
+.onboard{position:fixed;inset:0;background:var(--v1);z-index:500;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem;text-align:center;transition:opacity .4s,transform .4s}
+.onboard.hidden{opacity:0;transform:translateY(-20px);pointer-events:none}
+.ob-title{font-family:'Fraunces',serif;font-weight:900;font-size:2rem;color:white;margin-bottom:.5rem}
+.ob-title span{color:var(--ol)}
+.ob-sub{font-size:13px;color:rgba(255,255,255,.7);line-height:1.7;margin-bottom:1.5rem;max-width:280px}
+.ob-steps{display:flex;flex-direction:column;gap:8px;width:100%;max-width:300px;margin-bottom:1.5rem}
+.ob-step{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:9px 13px;display:flex;align-items:center;gap:10px;text-align:left}
+.ob-si{font-size:1.2rem;flex-shrink:0}
+.ob-st{font-size:11.5px;color:rgba(255,255,255,.8);line-height:1.4}
+.ob-st strong{color:white;display:block;font-size:12px}
+.ob-btn{background:var(--ol);color:var(--v1);border:none;border-radius:10px;padding:12px 26px;font-size:14px;font-weight:700;cursor:pointer;font-family:'Fraunces',serif;width:100%;max-width:300px;transition:var(--tr)}
+.ob-btn:hover{background:#ffe066;transform:translateY(-1px)}
+
+/* HEADER */
+.header{background:var(--v1);padding:0 1rem;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;height:54px;border-bottom:1px solid rgba(255,255,255,.08)}
+.logo-wrap{display:flex;align-items:center;gap:8px}
+.logo-text{font-family:'Fraunces',serif;font-weight:900;font-size:1.05rem;color:white;letter-spacing:-.02em;line-height:1}
+.logo-text span{color:var(--ol)}
+.logo-sub{font-size:8px;color:rgba(255,255,255,.4);letter-spacing:.08em;text-transform:uppercase;margin-top:1px}
+.hdr-right{display:flex;align-items:center;gap:5px}
+.ia-badge{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);font-size:9.5px;padding:3px 8px;border-radius:20px;color:rgba(255,255,255,.8);display:flex;align-items:center;gap:4px}
+.pulse{width:5px;height:5px;background:#4ade80;border-radius:50%;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.dark-btn{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);border-radius:7px;width:28px;height:28px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:12px;color:white;transition:var(--tr)}
+
+/* TABS */
+.tabs{background:var(--wh);border-bottom:1px solid var(--b2);display:flex;overflow-x:auto;scrollbar-width:none;position:sticky;top:54px;z-index:99;transition:background .3s}
+.tabs::-webkit-scrollbar{display:none}
+.tab{padding:.6rem .85rem;font-size:11px;font-weight:500;color:var(--c3);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;transition:var(--tr)}
+.tab.active{color:var(--v2);border-bottom-color:var(--v2);font-weight:600}
+
+/* VIEWS */
+.view{display:none;padding:.9rem;max-width:680px;margin:0 auto;padding-bottom:2rem;animation:fadeUp .28s ease}
+.view.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+
+/* MISC */
+.counter-bar{background:var(--op);border:1px solid #e8c96a;border-radius:9px;padding:7px 11px;font-size:11px;color:#7a5c0a;margin-bottom:.9rem;display:flex;align-items:center;justify-content:space-between}
+[data-dark="1"] .counter-bar{color:#c9a050}
+.uplink{color:var(--v2);font-weight:600;cursor:pointer;font-size:11px;text-decoration:underline;text-underline-offset:2px}
+.slabel{font-size:9.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--c3);margin-bottom:6px}
+.stitle{font-family:'Fraunces',serif;font-weight:700;font-size:1.05rem;color:var(--c1);margin-bottom:.35rem}
+.ssub{font-size:12px;color:var(--c2);margin-bottom:.9rem;line-height:1.65}
+
+/* CULTURAS */
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:1rem}
+.cc{background:var(--wh);border:1.5px solid var(--b2);border-radius:11px;padding:.75rem .85rem;cursor:pointer;transition:var(--tr);position:relative}
+.cc:hover{border-color:var(--v3);transform:translateY(-1px)}
+.cc.sel{border-color:var(--v2);background:var(--vf)}
+.cc-em{font-size:1.4rem;margin-bottom:3px}
+.cc-nm{font-family:'Fraunces',serif;font-weight:700;font-size:.85rem;color:var(--c1)}
+.cc-nr{font-size:9.5px;color:var(--c3);margin-top:1px}
+.cc-dot{width:6px;height:6px;border-radius:50%;background:var(--v2);position:absolute;top:7px;right:7px;display:none}
+.cc.sel .cc-dot{display:block}
+
+/* CHAT */
+.qbtns{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
+.qb{background:var(--wh);border:1.5px solid var(--b2);border-radius:20px;padding:4px 10px;font-size:10.5px;cursor:pointer;color:var(--c2);transition:var(--tr)}
+.qb:hover{border-color:var(--v3);color:var(--v2);background:var(--vf)}
+.chat-area{background:var(--wh);border:1px solid var(--b2);border-radius:12px;min-height:220px;max-height:320px;overflow-y:auto;padding:.8rem;display:flex;flex-direction:column;gap:7px;margin-bottom:7px;transition:background .3s}
+.msg{max-width:90%;padding:7px 11px;border-radius:10px;font-size:12px;line-height:1.65}
+.msg.bot{background:var(--bg);border:1px solid var(--b2);align-self:flex-start;border-bottom-left-radius:3px}
+.msg.user{background:var(--v2);color:white;align-self:flex-end;border-bottom-right-radius:3px}
+.msg.bot strong{color:var(--v2)}
+.tag{display:inline-block;font-size:10px;padding:2px 6px;border-radius:5px;margin:1px 2px;font-weight:500}
+.tt{background:var(--op);color:#7a5c0a}.tg{background:var(--redbg);color:var(--red)}.tl{background:#e8f5e9;color:#1b5e20}.td{background:#fce4ec;color:#880e4f}
+.typing{display:flex;align-items:center;gap:4px;padding:7px 11px;background:var(--bg);border:1px solid var(--b2);border-radius:10px;align-self:flex-start;width:52px}
+.typing span{width:4px;height:4px;border-radius:50%;background:var(--c3);animation:tda 1.2s infinite}
+.typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}
+@keyframes tda{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-4px)}}
+.irow{display:flex;gap:6px;align-items:flex-end}
+.ci{flex:1;padding:7px 11px;border:1.5px solid var(--b2);border-radius:9px;font-size:12px;font-family:'DM Sans',sans-serif;resize:none;min-height:36px;max-height:95px;outline:none;transition:border-color .2s;color:var(--c1);background:var(--wh)}
+.ci:focus{border-color:var(--v3)}
+.bs{background:var(--v2);color:white;border:none;border-radius:9px;padding:7px 13px;cursor:pointer;font-size:12px;font-weight:600;white-space:nowrap;transition:var(--tr);height:36px}
+.bs:hover{background:var(--v1)}.bs:disabled{background:var(--c4);cursor:not-allowed;color:var(--c3)}
+
+/* UPLOAD IMAGEM */
+.upzone{border:2px dashed var(--b2);border-radius:11px;padding:1.1rem;text-align:center;cursor:pointer;transition:var(--tr);background:var(--wh);margin-bottom:.8rem}
+.upzone:hover{border-color:var(--v3);background:var(--vf)}
+.upzone input{display:none}
+.prev-img{max-width:100%;max-height:160px;border-radius:8px;margin:6px 0;display:block;border:1px solid var(--b2)}
+
+/* FORMS */
+.fcard{background:var(--wh);border:1px solid var(--b2);border-radius:12px;padding:.9rem;margin-bottom:.9rem;transition:background .3s}
+.fcard-title{font-family:'Fraunces',serif;font-weight:700;font-size:.9rem;color:var(--c1);margin-bottom:.7rem;display:flex;align-items:center;gap:6px}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.fg label{font-size:10px;color:var(--c3);display:block;margin-bottom:2px;font-weight:500}
+.fg input,.fg select{width:100%;padding:6px 9px;border:1.5px solid var(--b2);border-radius:7px;font-size:13px;outline:none;font-family:'DM Sans',sans-serif;color:var(--c1);background:var(--wh);transition:border-color .2s;-webkit-appearance:none;appearance:none}
+.fg input:focus,.fg select:focus{border-color:var(--v3)}
+.fg input[type=number]{-moz-appearance:textfield}
+.fg input[type=number]::-webkit-inner-spin-button,.fg input[type=number]::-webkit-outer-spin-button{opacity:1}
+.ff{grid-column:1/-1}
+.fg-calc{display:flex;align-items:center;gap:6px;margin-top:4px}
+.fg-calc-val{background:var(--vf);border:1px solid var(--vp);border-radius:6px;padding:4px 9px;font-size:12px;font-weight:600;color:var(--v2);min-width:70px;text-align:center}
+.fg-calc-label{font-size:10.5px;color:var(--c3)}
+
+/* INSETO VIVO TOGGLE */
+.inseto-toggle{display:flex;align-items:center;gap:10px;background:var(--redbg);border:1.5px solid #e57373;border-radius:9px;padding:8px 12px;margin-bottom:10px;cursor:pointer;transition:var(--tr)}
+.inseto-toggle.ok{background:var(--vf);border-color:var(--v3)}
+.inseto-label{font-size:12px;font-weight:600;color:var(--red);flex:1}
+.inseto-toggle.ok .inseto-label{color:var(--v2)}
+.inseto-chk{width:18px;height:18px;border-radius:5px;border:2px solid var(--red);display:flex;align-items:center;justify-content:center;transition:var(--tr);flex-shrink:0}
+.inseto-toggle.ok .inseto-chk{border-color:var(--v2)}
+.inseto-chk.checked{background:var(--red);border-color:var(--red)}
+.inseto-chk.checked::after{content:'✓';color:white;font-size:11px;font-weight:700}
+
+/* ESCALA DE GRAVIDADE */
+.escala-box{background:var(--be);border-radius:8px;padding:7px 10px;margin-bottom:9px}
+.escala-title{font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--c3);margin-bottom:5px}
+.escala-items{display:flex;flex-wrap:wrap;gap:3px}
+.escala-item{font-size:10px;padding:2px 7px;border-radius:4px;font-weight:500}
+.eg{background:var(--redbg);color:var(--red)}
+.el{background:#e8f5e9;color:#1b5e20}
+
+/* RESULTADO */
+.rcard{background:var(--wh);border:1px solid var(--b2);border-radius:12px;padding:.9rem;animation:fadeUp .3s ease;transition:background .3s;margin-top:.8rem}
+.rtipo{font-family:'Fraunces',serif;font-weight:900;font-size:1.2rem;line-height:1.1;margin:4px 0 9px}
+.rbar-item{margin-bottom:6px}
+.rbar-label{display:flex;justify-content:space-between;font-size:10.5px;color:var(--c2);margin-bottom:2px}
+.rbar-label .rbl-reprovado{color:var(--red);font-weight:700}
+.rbar-track{background:var(--be);border-radius:3px;height:6px;overflow:hidden}
+.rbar-fill{height:100%;border-radius:3px;transition:width .6s cubic-bezier(.4,0,.2,1)}
+.rbar-fill.ok{background:var(--v3)}.rbar-fill.warn{background:#f4d03f}.rbar-fill.bad{background:#e74c3c}
+.r-reprovado-badge{background:var(--redbg);border:1px solid #e57373;border-radius:6px;padding:5px 9px;font-size:11px;color:var(--red);font-weight:600;margin-bottom:7px;display:flex;align-items:center;gap:5px}
+.r-alerta-desc{background:var(--warnbg);border:1px solid #ffcc02;border-radius:6px;padding:6px 9px;font-size:10.5px;color:var(--warn);margin-top:6px;line-height:1.6}
+.aviso{background:var(--op);border:1px solid #e8c96a;border-radius:6px;padding:6px 9px;font-size:10.5px;color:#7a5c0a;margin-top:6px;line-height:1.6}
+[data-dark="1"] .aviso{color:#c9a050}
+.btn-copy{background:var(--vf);color:var(--v2);border:1.5px solid var(--vp);border-radius:7px;padding:6px 12px;font-size:11px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;transition:var(--tr);margin-top:7px;display:inline-flex;align-items:center;gap:4px}
+.btn-copy:hover{background:var(--vp)}
+.btn-laudo{background:var(--v2);color:white;border:none;border-radius:7px;padding:6px 12px;font-size:11px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;transition:var(--tr);margin-top:7px;margin-left:5px;display:inline-flex;align-items:center;gap:4px}
+.btn-laudo:hover{background:var(--v1)}
+.obs-input{width:100%;padding:6px 9px;border:1.5px solid var(--b2);border-radius:7px;font-size:11.5px;outline:none;font-family:'DM Sans',sans-serif;color:var(--c1);background:var(--wh);margin-top:7px;transition:border-color .2s}
+.obs-input:focus{border-color:var(--v3)}
+.r-separado{background:var(--bg);border:1px solid var(--b2);border-radius:8px;padding:7px 10px;margin-top:7px}
+.r-separado-title{font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--c3);margin-bottom:5px}
+
+/* CALCULADORA */
+.calc-card{background:var(--wh);border:1px solid var(--b2);border-radius:12px;padding:.9rem;margin-bottom:.9rem;transition:background .3s}
+.calc-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.calc-field label{font-size:10px;color:var(--c3);display:block;margin-bottom:2px;font-weight:500}
+.calc-field input,.calc-field select{width:100%;padding:6px 9px;border:1.5px solid var(--b2);border-radius:7px;font-size:12px;outline:none;font-family:'DM Sans',sans-serif;color:var(--c1);background:var(--wh);transition:border-color .2s;-webkit-appearance:none}
+.calc-field input:focus{border-color:var(--v3)}
+.calc-btn{width:100%;margin-top:10px;padding:8px;background:var(--v2);color:white;border:none;border-radius:8px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;transition:var(--tr)}
+.calc-btn:hover{background:var(--v1)}
+.calc-result{background:var(--vf);border:1px solid var(--vp);border-radius:9px;padding:.9rem;margin-top:.8rem;display:none;animation:fadeUp .3s ease}
+.calc-result-row{display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid var(--b2);font-size:12px}
+.calc-result-row:last-child{border-bottom:none;font-weight:600;font-size:13px;padding-top:7px;color:var(--v2)}
+.calc-result-label{color:var(--c2)}
+.calc-result-val{font-weight:600;color:var(--c1)}
+.desc-item{color:var(--red)}
+.calc-secagem-info{background:var(--warnbg);border:1px solid #ffcc02;border-radius:6px;padding:5px 9px;font-size:10.5px;color:var(--warn);margin-top:5px}
+
+/* TABELAS */
+.ref-tabs{display:flex;gap:5px;margin-bottom:.9rem;flex-wrap:wrap}
+.ref-tab{padding:4px 11px;border-radius:20px;font-size:11px;cursor:pointer;border:1.5px solid var(--b2);background:var(--wh);color:var(--c2);transition:var(--tr);font-family:'DM Sans',sans-serif;font-weight:500}
+.ref-tab.active{background:var(--v2);color:white;border-color:var(--v2)}
+.ref-content{display:none}
+.ref-content.active{display:block;animation:fadeUp .25s ease}
+.ref-table{width:100%;border-collapse:collapse;font-size:11px}
+.ref-table th{background:var(--v2);color:white;padding:6px 8px;text-align:left;font-weight:600;font-size:10.5px}
+.ref-table th:first-child{border-radius:6px 0 0 0}.ref-table th:last-child{border-radius:0 6px 0 0}
+.ref-table td{padding:5px 8px;border-bottom:1px solid var(--b2);color:var(--c2);vertical-align:middle;font-size:11px}
+.ref-table tr:last-child td{border-bottom:none}
+.ref-table tr:hover td{background:var(--vf)}
+.badge-tipo{display:inline-block;padding:2px 7px;border-radius:4px;font-size:10px;font-weight:600}
+.b1{background:#e8f5e9;color:#1b5e20}.b2{background:#fff8e1;color:#e65100}.b3{background:var(--redbg);color:var(--red)}.bf{background:#fce4ec;color:#880e4f}
+.ref-note{font-size:10.5px;color:var(--c3);margin-top:.6rem;line-height:1.6;padding:6px 9px;background:var(--be);border-radius:6px}
+.defects-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.defect-card{background:var(--wh);border:1px solid var(--b2);border-radius:9px;padding:.7rem}
+.defect-nome{font-weight:600;font-size:11.5px;color:var(--c1);margin-bottom:2px}
+.defect-tipo{font-size:9.5px;padding:1px 6px;border-radius:4px;display:inline-block;margin-bottom:3px;font-weight:600}
+.dt-grave{background:var(--redbg);color:var(--red)}.dt-leve{background:#e8f5e9;color:#1b5e20}.dt-info{background:#e8f0fd;color:#1a3a5c}
+.defect-desc{font-size:10.5px;color:var(--c3);line-height:1.5}
+
+/* GLOSSÁRIO */
+.gloss-search{width:100%;padding:8px 12px;border:1.5px solid var(--b2);border-radius:9px;font-size:12.5px;outline:none;font-family:'DM Sans',sans-serif;color:var(--c1);background:var(--wh);margin-bottom:.9rem;transition:border-color .2s}
+.gloss-search:focus{border-color:var(--v3)}
+.gloss-filter{display:flex;gap:5px;margin-bottom:.8rem;flex-wrap:wrap}
+.gloss-filter-btn{padding:3px 10px;border-radius:15px;font-size:10.5px;cursor:pointer;border:1.5px solid var(--b2);background:var(--wh);color:var(--c2);transition:var(--tr);font-family:'DM Sans',sans-serif}
+.gloss-filter-btn.active{background:var(--v2);color:white;border-color:var(--v2)}
+.gloss-item{background:var(--wh);border:1px solid var(--b2);border-radius:10px;padding:.8rem;margin-bottom:.6rem;transition:var(--tr);cursor:pointer}
+.gloss-item:hover{border-color:var(--v3);background:var(--vf)}
+.gloss-item.open .gloss-def{display:block}
+.gloss-header{display:flex;align-items:center;justify-content:space-between}
+.gloss-termo{font-family:'Fraunces',serif;font-weight:700;font-size:.88rem;color:var(--c1)}
+.gloss-cat{font-size:9.5px;padding:2px 7px;border-radius:5px;font-weight:600}
+.gc-norma{background:var(--vp);color:var(--v2)}.gc-defeito{background:var(--redbg);color:var(--red)}
+.gc-processo{background:var(--op);color:#7a5c0a}.gc-qualidade{background:#e8f0fd;color:#1a3a5c}
+.gloss-def{display:none;margin-top:8px;font-size:11.5px;color:var(--c2);line-height:1.7;padding-top:8px;border-top:1px solid var(--b2)}
+.gloss-def em{color:var(--v2);font-style:normal;font-weight:600}
+.gloss-arrow{font-size:10px;color:var(--c3);transition:var(--tr)}
+.gloss-item.open .gloss-arrow{transform:rotate(90deg)}
+
+/* FAQ */
+.faq-item{background:var(--wh);border:1px solid var(--b2);border-radius:10px;padding:.8rem;margin-bottom:.6rem;transition:var(--tr);cursor:pointer}
+.faq-item:hover{border-color:var(--v3)}
+.faq-item.open .faq-resp{display:block}
+.faq-header{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.faq-q{font-size:12.5px;font-weight:600;color:var(--c1);line-height:1.5;flex:1}
+.faq-arrow{font-size:10px;color:var(--c3);transition:var(--tr);flex-shrink:0;margin-top:2px}
+.faq-item.open .faq-arrow{transform:rotate(90deg)}
+.faq-resp{display:none;margin-top:8px;font-size:11.5px;color:var(--c2);line-height:1.75;padding-top:8px;border-top:1px solid var(--b2)}
+.faq-resp strong{color:var(--v2)}
+.faq-cat{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:.8rem}
+.faq-cat-btn{padding:4px 11px;border-radius:20px;font-size:10.5px;cursor:pointer;border:1.5px solid var(--b2);background:var(--wh);color:var(--c2);transition:var(--tr);font-family:'DM Sans',sans-serif}
+.faq-cat-btn.active{background:var(--v2);color:white;border-color:var(--v2)}
+
+/* HISTÓRICO */
+.hist-empty{text-align:center;padding:2rem 1rem;color:var(--c3);font-size:12.5px}
+.hist-filter{display:flex;gap:5px;margin-bottom:.8rem;flex-wrap:wrap}
+.hist-filter-btn{padding:3px 10px;border-radius:15px;font-size:10.5px;cursor:pointer;border:1.5px solid var(--b2);background:var(--wh);color:var(--c2);transition:var(--tr);font-family:'DM Sans',sans-serif}
+.hist-filter-btn.active{background:var(--v2);color:white;border-color:var(--v2)}
+.hist-item{background:var(--wh);border:1px solid var(--b2);border-radius:10px;padding:.8rem .9rem;margin-bottom:.6rem;transition:var(--tr);animation:fadeUp .25s ease}
+.hist-item:hover{border-color:var(--v3);background:var(--vf)}
+.hist-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:3px}
+.hist-cultura{font-family:'Fraunces',serif;font-weight:700;font-size:.85rem;color:var(--c1)}
+.hist-time{font-size:10px;color:var(--c3)}
+.hist-tipo{font-size:11.5px;font-weight:600}
+.hist-preview{font-size:10.5px;color:var(--c3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hist-clear{background:none;border:1px solid var(--b2);border-radius:7px;padding:4px 11px;font-size:11px;color:var(--c3);cursor:pointer;font-family:'DM Sans',sans-serif;transition:var(--tr)}
+.hist-clear:hover{border-color:var(--red);color:var(--red)}
+
+/* MODO TOGGLE */
+.modo-toggle{display:flex;background:var(--be);border-radius:20px;padding:2px;margin-bottom:.85rem;width:fit-content}
+.mt-btn{padding:4px 12px;border-radius:18px;font-size:10.5px;cursor:pointer;border:none;background:transparent;color:var(--c3);font-family:'DM Sans',sans-serif;font-weight:500;transition:var(--tr)}
+.mt-btn.active{background:var(--v2);color:white;font-weight:600}
+
+/* PLANOS */
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:1rem 0}
+.pc{background:var(--wh);border:1px solid var(--b2);border-radius:10px;padding:.8rem;transition:background .3s}
+.pc.dest{border-color:var(--v2);background:var(--vf)}
+.pc-nm{font-family:'Fraunces',serif;font-weight:700;font-size:.82rem;margin-bottom:3px;color:var(--c1)}
+.pc-pr{font-family:'Fraunces',serif;font-weight:900;font-size:1.25rem;color:var(--v2);line-height:1}
+.pc-pr small{font-family:'DM Sans',sans-serif;font-size:9.5px;font-weight:400;color:var(--c3)}
+.pc-ft{font-size:10px;color:var(--c3);margin-top:5px;line-height:1.7}
+.pc-ft li{list-style:none;padding-left:12px;position:relative}
+.pc-ft li::before{content:"✓";position:absolute;left:0;color:var(--v3);font-weight:700}
+.pbdg{background:var(--v2);color:white;font-size:8.5px;padding:2px 6px;border-radius:8px;display:inline-block;margin-bottom:3px;font-weight:600}
+.btp{background:var(--v2);color:white;border:none;border-radius:8px;padding:7px 13px;font-size:12px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;transition:var(--tr);width:100%;margin-top:7px}
+.btp:hover{background:var(--v1)}
+.bto{background:var(--wh);color:var(--v2);border:2px solid var(--v2);border-radius:8px;padding:6px 13px;font-size:12px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;width:100%;margin-top:5px}
+.divider{height:1px;background:var(--b2);margin:.8rem 0}
+.emp-card{background:var(--vf);border:1px solid var(--v3);border-radius:10px;padding:.85rem;margin-top:.6rem}
+.fl{background:var(--wh);border:1px solid var(--b2);border-radius:11px;padding:.8rem .9rem;display:flex;align-items:center;gap:10px;margin-top:.9rem;transition:background .3s}
+.fl-dev{font-size:9px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--c3)}
+.fl-emp{font-family:'Fraunces',serif;font-weight:700;font-size:.88rem;color:var(--al)}
+[data-dark="1"] .fl-emp{color:#7ab4e8}
+.fl-aut{font-size:10.5px;color:var(--c2)}
+.scard{background:var(--wh);border:1px solid var(--b2);border-radius:12px;padding:.9rem;margin-top:.6rem;transition:background .3s}
+.mo{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:300;align-items:center;justify-content:center}
+.mo.open{display:flex}
+.mo-box{background:var(--wh);border-radius:14px;padding:1.3rem;max-width:290px;width:90%;margin:1rem}
+.mo-title{font-family:'Fraunces',serif;font-weight:900;font-size:1rem;margin-bottom:.3rem;color:var(--c1)}
+.mo-x{float:right;cursor:pointer;font-size:.95rem;color:var(--c3)}
+
+
+/* ========== ABA EMPRESA ========== */
+.emp-config{background:var(--wh);border:1px solid var(--b2);border-radius:12px;padding:.9rem;margin-bottom:.9rem;transition:background .3s}
+.emp-config-title{font-family:'Fraunces',serif;font-weight:700;font-size:.9rem;color:var(--c1);margin-bottom:.7rem;display:flex;align-items:center;gap:6px}
+.emp-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.emp-field label{font-size:10px;color:var(--c3);display:block;margin-bottom:2px;font-weight:500}
+.emp-field input,.emp-field select{width:100%;padding:6px 9px;border:1.5px solid var(--b2);border-radius:7px;font-size:12px;outline:none;font-family:'DM Sans',sans-serif;color:var(--c1);background:var(--wh);transition:border-color .2s}
+.emp-field input:focus{border-color:var(--v3)}
+.emp-ff{grid-column:1/-1}
+
+.carga-form{background:var(--wh);border:1px solid var(--b2);border-radius:12px;padding:.9rem;margin-bottom:.9rem;transition:background .3s}
+.carga-list{display:flex;flex-direction:column;gap:7px;margin-bottom:.9rem}
+.carga-item{background:var(--wh);border:1px solid var(--b2);border-radius:10px;padding:.75rem .9rem;transition:var(--tr);animation:fadeUp .25s ease}
+.carga-item:hover{border-color:var(--v3);background:var(--vf)}
+.carga-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.carga-id{font-family:'Fraunces',serif;font-weight:700;font-size:.85rem;color:var(--c1)}
+.carga-time{font-size:10px;color:var(--c3)}
+.carga-tipo{font-size:11.5px;font-weight:600}
+.carga-detail{font-size:10.5px;color:var(--c3);margin-top:2px}
+.carga-del{background:none;border:none;color:var(--c3);cursor:pointer;font-size:13px;padding:2px 5px;border-radius:4px;transition:var(--tr)}
+.carga-del:hover{background:var(--redbg);color:var(--red)}
+
+.painel-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:.9rem}
+.stat-card{background:var(--wh);border:1px solid var(--b2);border-radius:9px;padding:.65rem .75rem;text-align:center;transition:background .3s}
+.stat-val{font-family:'Fraunces',serif;font-weight:900;font-size:1.2rem;color:var(--v2)}
+.stat-label{font-size:9px;color:var(--c3);text-transform:uppercase;letter-spacing:.06em;margin-top:2px}
+
+.emp-filter{display:flex;gap:5px;margin-bottom:.8rem;flex-wrap:wrap}
+.emp-filter input,.emp-filter select{padding:5px 9px;border:1.5px solid var(--b2);border-radius:7px;font-size:11.5px;outline:none;font-family:'DM Sans',sans-serif;color:var(--c1);background:var(--wh);flex:1;min-width:90px}
+.emp-filter input:focus,.emp-filter select:focus{border-color:var(--v3)}
+
+.btn-exp{background:var(--al);color:white;border:none;border-radius:8px;padding:7px 14px;font-size:12px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;transition:var(--tr);display:inline-flex;align-items:center;gap:5px}
+.btn-exp:hover{background:#0d2a48}
+.btn-reg{background:var(--v2);color:white;border:none;border-radius:8px;padding:7px 14px;font-size:12px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;transition:var(--tr);width:100%;margin-top:8px}
+.btn-reg:hover{background:var(--v1)}
+.emp-empty{text-align:center;padding:2rem 1rem;color:var(--c3);font-size:12.5px}
+
+.tipo-badge{display:inline-block;padding:2px 8px;border-radius:5px;font-size:10px;font-weight:600}
+.tb-ok{background:#e8f5e9;color:#1b5e20}
+.tb-warn{background:var(--warnbg);color:var(--warn)}
+.tb-bad{background:var(--redbg);color:var(--red)}
+
+/* ========== MELHORIAS BLOCO 2 ========== */
+
+/* PROGRESS BAR CONSULTAS */
+.quota-bar{height:4px;background:var(--be);border-radius:2px;margin-top:5px;overflow:hidden}
+.quota-fill{height:100%;border-radius:2px;transition:width .5s ease;background:var(--v3)}
+.quota-fill.warn{background:#f4d03f}.quota-fill.bad{background:#e74c3c}
+
+/* CARD RESULTADO MELHORADO */
+.rcard-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.rcard-badge{font-size:9px;padding:2px 8px;border-radius:10px;font-weight:600;letter-spacing:.05em}
+.rb-ok{background:#e8f5e9;color:#1b5e20}.rb-warn{background:var(--warnbg);color:var(--warn)}.rb-bad{background:var(--redbg);color:var(--red)}
+
+/* CONTADOR ANIMADO */
+@keyframes countPop{0%{transform:scale(1)}50%{transform:scale(1.3)}100%{transform:scale(1)}}
+.count-pop{animation:countPop .3s ease}
+
+/* CARD CULTURA SELECIONADA */
+.cultura-sel-badge{background:var(--vf);border:1px solid var(--v3);border-radius:8px;padding:5px 10px;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--v2);margin-bottom:.7rem}
+
+/* SEÇÃO MEI COM AVISO */
+.mei-aviso{font-size:10px;color:var(--c3);margin-top:3px;line-height:1.5;padding:4px 8px;background:var(--be);border-radius:5px}
+
+/* BOTÃO LIMPAR CAMPOS */
+.btn-limpar{background:none;border:1px solid var(--b2);border-radius:7px;padding:5px 12px;font-size:11px;color:var(--c3);cursor:pointer;font-family:'DM Sans',sans-serif;transition:var(--tr);margin-top:6px}
+.btn-limpar:hover{border-color:var(--red);color:var(--red)}
+
+/* CHIP RESULTADO */
+.chip-result{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-size:10.5px;font-weight:600;margin:2px}
+.chip-ok{background:#e8f5e9;color:#1b5e20}.chip-warn{background:var(--warnbg);color:var(--warn)}.chip-bad{background:var(--redbg);color:var(--red)}
+
+/* TABS AMOSTRA INTERNA */
+.sub-tabs{display:flex;gap:5px;margin-bottom:.8rem;flex-wrap:wrap}
+.sub-tab{padding:4px 12px;border-radius:20px;font-size:11px;cursor:pointer;border:1.5px solid var(--b2);background:var(--wh);color:var(--c2);transition:var(--tr);font-family:'DM Sans',sans-serif;font-weight:500}
+.sub-tab.active{background:var(--v2);color:white;border-color:var(--v2)}
+
+/* ANIMAÇÃO ENTRADA RESULTADO */
+@keyframes slideIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.slide-in{animation:slideIn .35s cubic-bezier(.4,0,.2,1)}
+
+/* DISCLAIMER TRIGO */
+.trigo-info{background:#e8f0fd;border:1px solid #90caf9;border-radius:7px;padding:7px 10px;font-size:11px;color:#1a3a5c;margin-bottom:8px;line-height:1.6}
+
+/* CALC RESUMO LINHA */
+.calc-resumo{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:.7rem}
+.calc-resumo-item{background:var(--be);border-radius:8px;padding:.6rem .8rem;text-align:center}
+.calc-resumo-val{font-family:'Fraunces',serif;font-weight:900;font-size:1.1rem;color:var(--v2)}
+.calc-resumo-label{font-size:9.5px;color:var(--c3);margin-top:2px;text-transform:uppercase;letter-spacing:.06em}
+.calc-resumo-item.destaque{background:var(--vf);border:1px solid var(--vp)}
+.calc-resumo-item.destaque .calc-resumo-val{color:var(--v2);font-size:1.25rem}
+
+/* TOGGLE MODO COM ÍCONE */
+.modo-desc{font-size:10px;color:var(--c3);margin-bottom:.7rem;margin-top:-.4rem}
+
+/* BOTÃO WPP FLUTUANTE */
+.wpp-fab{position:fixed;bottom:1.2rem;right:1rem;background:#25d366;color:white;border:none;border-radius:50%;width:46px;height:46px;font-size:1.3rem;cursor:pointer;box-shadow:0 3px 12px rgba(37,211,102,.45);display:flex;align-items:center;justify-content:center;z-index:90;transition:var(--tr)}
+.wpp-fab:hover{transform:scale(1.1);box-shadow:0 5px 18px rgba(37,211,102,.55)}
+
+/* BADGE NOVO */
+.novo-badge{background:var(--ol);color:var(--v1);font-size:8px;padding:1px 5px;border-radius:4px;font-weight:700;vertical-align:middle;margin-left:4px}
+
+/* PRINT LAUDO */
+@media print{
+  .header,.tabs,.wpp-fab,.btn-copy,.btn-laudo,.obs-input,.counter-bar,.modo-toggle,.qbtns,.cgrid,.fcard,.btp{display:none!important}
+  .rcard{border:none;padding:0}
+  body{background:white;color:black}
+}
+
+/* RESPONSIVO MELHORADO */
+@media(min-width:480px){
+  .cgrid{grid-template-columns:1fr 1fr 1fr}
+  .fgrid{grid-template-columns:1fr 1fr 1fr}
+}
+@media(min-width:640px){
+  .pgrid{grid-template-columns:1fr 1fr 1fr}
+}
+
+</style>
+</head>
+<body>
+
+<!-- ONBOARDING -->
+<div class="onboard" id="onboard">
+  <div style="margin-bottom:1rem"><svg width="52" height="52" viewBox="0 0 52 52" fill="none"><rect x="4" y="26" width="20" height="20" rx="2.5" fill="#95d5b2" transform="rotate(-15 4 26)"/><rect x="15" y="16" width="20" height="20" rx="2.5" fill="#74c69d" transform="rotate(-15 15 16)"/><rect x="26" y="7" width="20" height="20" rx="2.5" fill="#d8f3dc" transform="rotate(-15 26 7)"/></svg></div>
+  <div class="ob-title">Grão<span>Certo</span></div>
+  <div class="ob-sub">Classificador Digital com IA — Normas Oficiais do MAPA</div>
+  <div class="ob-steps">
+    <div class="ob-step"><div class="ob-si">🧪</div><div class="ob-st"><strong>Análise por Peso</strong>Informe o peso dos defeitos em gramas — cálculo automático</div></div>
+    <div class="ob-step"><div class="ob-si">🧮</div><div class="ob-st"><strong>Calculadora Oficial</strong>Fórmulas APROSOJA com taxa de secagem por faixas</div></div>
+    <div class="ob-step"><div class="ob-si">📖</div><div class="ob-st"><strong>Glossário por Cultura</strong>Defeitos organizados por grão com escala de gravidade</div></div>
+  </div>
+  <button class="ob-btn" onclick="startApp()">Começar →</button>
+  <div style="font-size:9.5px;color:rgba(255,255,255,.35);margin-top:10px">LORD Serviços e Treinamentos • Nilson Andrade • v4.0</div>
+</div>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="logo-wrap">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="1" y="12" width="10" height="10" rx="1.3" fill="#95d5b2" transform="rotate(-15 1 12)"/><rect x="6" y="6" width="10" height="10" rx="1.3" fill="#74c69d" transform="rotate(-15 6 6)"/><rect x="12" y="2" width="10" height="10" rx="1.3" fill="#d8f3dc" transform="rotate(-15 12 2)"/></svg>
+    <div><div class="logo-text">Grão<span>Certo</span></div><div class="logo-sub">Classificador Digital</div></div>
+  </div>
+  <div class="hdr-right">
+    <div class="ia-badge"><span class="pulse"></span>IA Ativa</div>
+    <button class="dark-btn" onclick="toggleDark()" id="darkBtn">🌙</button>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="setTab('consulta')">💬 Consulta</div>
+  <div class="tab" onclick="setTab('imagem')">📷 Imagem</div>
+  <div class="tab" onclick="setTab('amostra')">🧪 Amostra <span class="novo-badge">v4</span></div>
+  <div class="tab" onclick="setTab('calc')">🧮 Desconto</div>
+  <div class="tab" onclick="setTab('tabelas')">📋 Referência</div>
+  <div class="tab" onclick="setTab('glossario')">📖 Glossário</div>
+  <div class="tab" onclick="setTab('faq')">❓ FAQ</div>
+  <div class="tab" onclick="setTab('historico')">🕐 Histórico</div>
+  <div class="tab" onclick="setTab('planos')">⭐ Planos</div>
+  <div class="tab" onclick="setTab('empresa')">🏢 Empresa</div>
+  <div class="tab" onclick="setTab('sobre')">ℹ️ Sobre</div>
+</div>
+
+<!-- CONSULTA -->
+<div class="view active" id="tab-consulta">
+  <div class="counter-bar">
+    <span>Consultas gratuitas: <strong id="counter">10</strong>/10</span>
+    <span class="uplink" onclick="setTab('planos')">Assinar Pro →</span>
+  </div>
+  <div class="quota-bar"><div class="quota-fill" id="quotaFill" style="width:100%"></div></div>
+  <div class="modo-toggle" style="margin-top:.7rem">
+    <button class="mt-btn active" id="modoEst" onclick="setModo('estudante')">🎓 Estudante</button>
+    <button class="mt-btn" id="modoPro" onclick="setModo('profissional')">⚙️ Profissional</button>
+  </div>
+  <div class="modo-desc" id="modoDesc">Modo estudante: respostas didáticas com exemplos práticos</div>
+  <div class="slabel">Selecione o grão</div>
+  <div class="cgrid">
+    <div class="cc sel" onclick="selC(this,'Soja','IN 11/2007')"><div class="cc-dot"></div><div class="cc-em">🌱</div><div class="cc-nm">Soja</div><div class="cc-nr">IN 11/2007</div></div>
+    <div class="cc" onclick="selC(this,'Milho','IN 60/2011')"><div class="cc-dot"></div><div class="cc-em">🌽</div><div class="cc-nm">Milho</div><div class="cc-nr">IN 60/2011</div></div>
+    <div class="cc" onclick="selC(this,'Feijão','IN 12/2020')"><div class="cc-dot"></div><div class="cc-em">🫘</div><div class="cc-nm">Feijão</div><div class="cc-nr">IN 12/2020</div></div>
+    <div class="cc" onclick="selC(this,'Arroz','IN 6/2009')"><div class="cc-dot"></div><div class="cc-em">🌾</div><div class="cc-nm">Arroz</div><div class="cc-nr">IN 6/2009</div></div>
+    <div class="cc" onclick="selC(this,'Trigo','IN 38/2010')"><div class="cc-dot"></div><div class="cc-em">🌿</div><div class="cc-nm">Trigo</div><div class="cc-nr">IN 38/2010</div></div>
+  </div>
+  <div class="slabel">Perguntas rápidas</div>
+  <div class="qbtns" id="qbtns"></div>
+  <div class="chat-area" id="chatArea">
+    <div class="msg bot">👋 Olá! Sou o <strong>GrãoCerto v4.0</strong>, assistente técnico da <strong>LORD Serviços e Treinamentos</strong>.<br><br>Versão atualizada com análise por peso em gramas, calculadora com fórmulas oficiais e glossário por cultura. Selecione o grão e pergunte!</div>
+  </div>
+  <div class="irow">
+    <textarea class="ci" id="chatInput" placeholder="Sua dúvida técnica..." rows="1" onkeydown="hk(event,'sendMsg')" oninput="ar(this)"></textarea>
+    <button class="bs" id="sendBtn" onclick="sendMsg()">Enviar</button>
+  </div>
+  <div class="fl">
+    <svg width="32" height="32" viewBox="0 0 32 32" fill="none"><rect x="2" y="16" width="12" height="12" rx="1.5" fill="#95d5b2" transform="rotate(-15 2 16)"/><rect x="9" y="9" width="12" height="12" rx="1.5" fill="#74c69d" transform="rotate(-15 9 9)"/><rect x="15" y="3" width="12" height="12" rx="1.5" fill="#2d6a4f" transform="rotate(-15 15 3)"/></svg>
+    <div><div class="fl-dev">Desenvolvido por</div><div class="fl-emp">LORD Serviços e Treinamentos</div><div class="fl-aut">Nilson Andrade — Classificador Oficial MAPA</div></div>
+  </div>
+</div>
+
+<!-- IMAGEM -->
+<div class="view" id="tab-imagem">
+  <div class="counter-bar"><span>Análises de imagem: <strong id="imgCounter">5</strong>/5</span><span class="uplink" onclick="setTab('planos')">Assinar Pro →</span></div>
+  <div class="stitle">Análise Visual de Defeitos</div>
+  <div class="ssub">Envie foto do grão sobre fundo claro. A IA identifica defeitos com base no Referencial Fotográfico do MAPA.</div>
+  <div class="cgrid">
+    <div class="cc sel" onclick="selIC(this,'Soja')"><div class="cc-dot"></div><div class="cc-em">🌱</div><div class="cc-nm">Soja</div></div>
+    <div class="cc" onclick="selIC(this,'Milho')"><div class="cc-dot"></div><div class="cc-em">🌽</div><div class="cc-nm">Milho</div></div>
+    <div class="cc" onclick="selIC(this,'Feijão')"><div class="cc-dot"></div><div class="cc-em">🫘</div><div class="cc-nm">Feijão</div></div>
+    <div class="cc" onclick="selIC(this,'Arroz')"><div class="cc-dot"></div><div class="cc-em">🌾</div><div class="cc-nm">Arroz</div></div>
+    <div class="cc" onclick="selIC(this,'Trigo')"><div class="cc-dot"></div><div class="cc-em">🌿</div><div class="cc-nm">Trigo</div></div>
+  </div>
+  <label class="upzone" for="imgUp"><input type="file" id="imgUp" accept="image/*" onchange="prevImg(event)"><div style="font-size:1.6rem;margin-bottom:4px">📸</div><div style="font-size:12px;color:var(--c3)">Toque para enviar imagem<br><small>Fundo claro • boa iluminação</small></div></label>
+  <img id="imgPrev" class="prev-img" style="display:none">
+  <div class="chat-area" id="imgChatArea"><div class="msg bot">📷 Envie uma foto e a IA analisará os <strong>defeitos visíveis</strong> com base no referencial do MAPA.</div></div>
+  <div class="irow" style="margin-top:6px">
+    <textarea class="ci" id="imgInput" placeholder="O que deseja saber?" rows="1" onkeydown="hk(event,'sendImgMsg')" oninput="ar(this)"></textarea>
+    <button class="bs" id="imgSendBtn" onclick="sendImgMsg()">Analisar</button>
+  </div>
+</div>
+
+<!-- AMOSTRA -->
+<div class="view" id="tab-amostra">
+  <div class="stitle">🧪 Análise de Amostra</div>
+  <div class="ssub">Informe o peso em gramas de cada defeito — o app calcula os percentuais automaticamente conforme normas do MAPA.</div>
+  <div class="fcard">
+    <div class="slabel">Cultura</div>
+    <div class="fg"><select id="produtoAmostra" onchange="updF()">
+      <option value="soja">🌱 Soja — IN 11/2007</option>
+      <option value="milho">🌽 Milho — IN 60/2011</option>
+      <option value="feijao">🫘 Feijão — IN 12/2020</option>
+      <option value="arroz">🌾 Arroz — IN 6/2009</option>
+      <option value="trigo">🌿 Trigo — IN 38/2010</option>
+    </select></div>
+  </div>
+
+  <!-- SOJA -->
+  <div id="fields-soja">
+    <!-- INSETO VIVO -->
+    <div class="inseto-toggle ok" id="inseto-soja" onclick="toggleInseto('soja')">
+      <div class="inseto-chk" id="inseto-chk-soja"></div>
+      <span class="inseto-label" id="inseto-label-soja">🐛 Insetos vivos: Não detectado</span>
+    </div>
+    <!-- ESCALA -->
+    <div class="escala-box">
+      <div class="escala-title">Escala de gravidade (maior → menor)</div>
+      <div class="escala-items">
+        <span class="escala-item eg">Queimado</span><span class="escala-item eg">Ardido</span><span class="escala-item eg">Mofado</span>
+        <span class="escala-item el">Fermentado</span><span class="escala-item el">Esverdeado</span><span class="escala-item el">Germinado</span>
+        <span class="escala-item el">Danificado</span><span class="escala-item el">Imaturo</span><span class="escala-item el">Chocho</span>
+        <span class="escala-item el">Amassado</span><span class="escala-item el">Partido/Quebrado</span>
+      </div>
+    </div>
+    <!-- SEÇÃO MEI -->
+    <div class="fcard">
+      <div class="fcard-title">⚖️ Seção 1 — MEI e Umidade <span style="font-size:10px;font-weight:400;color:var(--c3)">(amostra 250g a 1kg)</span></div>
+      <div class="mei-aviso">ℹ️ Peneira de crivos circulares 3,0mm. Casca (película) retida na peneira NÃO é impureza. Vagens não debulhadas SÃO impurezas.</div>
+      <div class="fgrid">
+        <div class="fg"><label>Peso da amostra (g)</label><input type="number" id="s_am_mei" placeholder="ex: 500" step="1" min="0" inputmode="decimal" onchange="calcMEI('s')"></div>
+        <div class="fg"><label>Peso das impurezas (g)</label><input type="number" id="s_mei_g" placeholder="ex: 5" step="0.01" min="0" inputmode="decimal" onchange="calcMEI('s')"></div>
+        <div class="fg ff">
+          <div class="fg-calc"><span class="fg-calc-label">MEI calculado:</span><span class="fg-calc-val" id="s_mei_pct">—</span></div>
+        </div>
+        <div class="fg ff"><label>Umidade (%)</label><input type="number" id="s_umidade" placeholder="ex: 14.0" step="0.1" min="0" inputmode="decimal"></div>
+      </div>
+    </div>
+    <!-- SEÇÃO DEFEITOS -->
+    <div class="fcard">
+      <div class="fcard-title">🔍 Seção 2 — Defeitos Avariados <span style="font-size:10px;font-weight:400;color:var(--c3)">(amostra 50g a 125g+)</span></div>
+      <div class="fgrid">
+        <div class="fg ff"><label>Peso da amostra limpa (g)</label><input type="number" id="s_am_def" placeholder="ex: 125" step="1" min="0" inputmode="decimal" onchange="calcDefeitos('s')"></div>
+        <div class="fg"><label>Queimados (g)</label><input type="number" id="s_queimados_g" placeholder="0.00" step="0.01" min="0" inputmode="decimal" onchange="calcDefeitos('s')"></div>
+        <div class="fg"><label>Ardidos (g)</label><input type="number" id="s_ardidos_g" placeholder="0.00" step="0.01" min="0" inputmode="decimal" onchange="calcDefeitos('s')"></div>
+        <div class="fg"><label>Mofados (g)</label><input type="number" id="s_mofados_g" placeholder="0.00" step="0.01" min="0" inputmode="decimal" onchange="calcDefeitos('s')"></div>
+        <div class="fg"><label>Fermentados (g)</label><input type="number" id="s_fermentados_g" placeholder="0.00" step="0.01" min="0" inputmode="decimal" onchange="calcDefeitos('s')"></div>
+        <div class="fg"><label>Germinados (g)</label><input type="number" id="s_germinados_g" placeholder="0.00" step="0.01" min="0" inputmode="decimal" onchange="calcDefeitos('s')"></div>
+        <div class="fg"><label>Danificados outros (g)</label><input type="number" id="s_danificados_g" placeholder="0.00" step="0.01" min="0" inputmode="decimal" onchange="calcDefeitos('s')"></div>
+        <div class="fg"><label>Picados por inseto sugador (g) ÷4</label><input type="number" id="s_picados_g" placeholder="0.00" step="0.01" min="0" inputmode="decimal" onchange="calcDefeitos('s')"></div>
+        <div class="fg"><label>Imaturos/Chochos (g)</label><input type="number" id="s_imaturos_g" placeholder="0.00" step="0.01" min="0" inputmode="decimal" onchange="calcDefeitos('s')"></div>
+        <div class="fg ff" style="background:var(--vf);border-radius:7px;padding:6px 9px;margin-top:3px">
+          <div style="font-size:10px;color:var(--c3);margin-bottom:3px;font-weight:600">AVARIADOS TOTAIS</div>
+          <div style="font-size:1.1rem;font-family:'Fraunces',serif;font-weight:900;color:var(--v2)" id="s_avariados_total">—</div>
+        </div>
+      </div>
+      <div style="height:1px;background:var(--b2);margin:10px 0"></div>
+      <div style="font-size:9.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--c3);margin-bottom:6px">Verificados separadamente (tolerância individual)</div>
+      <div class="fgrid">
+        <div class="fg"><label>Esverdeados (g) — lim. 8%</label><input type="number" id="s_esverdeados_g" placeholder="0.00" step="0.01" min="0" inputmode="decimal" onchange="calcDefeitos('s')"></div>
+        <div class="fg"><label>PQA: Partidos+Quebrados+Amassados (g) — lim. 30%</label><input type="number" id="s_pqa_g" placeholder="0.00" step="0.01" min="0" inputmode="decimal" onchange="calcDefeitos('s')"></div>
+        <div class="fg"><div class="fg-calc"><span class="fg-calc-label">Esverdeados:</span><span class="fg-calc-val" id="s_esv_pct">—</span></div></div>
+        <div class="fg"><div class="fg-calc"><span class="fg-calc-label">PQA:</span><span class="fg-calc-val" id="s_pqa_pct">—</span></div></div>
+      </div>
+    </div>
+    <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:4px">
+      <button onclick="analisar()" class="btp" style="flex:1;margin-top:0">Classificar Amostra →</button>
+      <button onclick="limparCampos('soja')" class="btn-limpar">🗑️ Limpar</button>
+    </div>
+  </div>
+
+  <!-- MILHO -->
+  <div id="fields-milho" style="display:none">
+    <div class="inseto-toggle ok" id="inseto-milho" onclick="toggleInseto('milho')">
+      <div class="inseto-chk" id="inseto-chk-milho"></div>
+      <span class="inseto-label" id="inseto-label-milho">🐛 Insetos vivos: Não detectado</span>
+    </div>
+    <div class="escala-box">
+      <div class="escala-title">Escala de gravidade (maior → menor)</div>
+      <div class="escala-items">
+        <span class="escala-item eg">Mofado</span><span class="escala-item eg">Ardido</span><span class="escala-item el">Fermentado</span>
+        <span class="escala-item el">Germinado</span><span class="escala-item el">Carunchado</span><span class="escala-item el">Chocho/Imaturo</span><span class="escala-item el">Gessado</span>
+      </div>
+    </div>
+    <div class="fcard">
+      <div class="fcard-title">⚖️ MEI — Impurezas <span style="font-size:10px;font-weight:400;color:var(--c3)">(amostra 250g a 1kg)</span></div>
+      <div class="mei-aviso">ℹ️ Milho: defeitos informados como percentual direto (5% de ardido = 5%, não precisa pesar).</div>
+      <div class="fgrid">
+        <div class="fg"><label>Peso da amostra (g)</label><input type="number" id="m_am_mei" placeholder="ex: 500" step="1" min="0" inputmode="decimal" onchange="calcMEI('m')"></div>
+        <div class="fg"><label>Peso das impurezas (g)</label><input type="number" id="m_mei_g" placeholder="ex: 5" step="0.01" min="0" inputmode="decimal" onchange="calcMEI('m')"></div>
+        <div class="fg ff"><div class="fg-calc"><span class="fg-calc-label">MEI calculado:</span><span class="fg-calc-val" id="m_mei_pct">—</span></div></div>
+        <div class="fg ff"><label>Umidade (%)</label><input type="number" id="m_umidade" placeholder="ex: 14.0" step="0.1" min="0" inputmode="decimal"></div>
+      </div>
+    </div>
+    <div class="fcard">
+      <div class="fcard-title">🔍 Defeitos — Percentual direto <span style="font-size:10px;font-weight:400;color:var(--c3)">(informar % diretamente)</span></div>
+      <div class="fgrid">
+        <div class="fg"><label>Ardidos (%)</label><input type="number" id="m_ardidos" placeholder="0.0" step="0.1" min="0" inputmode="decimal"></div>
+        <div class="fg"><label>Mofados (%)</label><input type="number" id="m_mofados" placeholder="0.0" step="0.1" min="0" inputmode="decimal"></div>
+        <div class="fg"><label>Fermentados (%)</label><input type="number" id="m_fermentados" placeholder="0.0" step="0.1" min="0" inputmode="decimal"></div>
+        <div class="fg"><label>Germinados (%)</label><input type="number" id="m_germinados" placeholder="0.0" step="0.1" min="0" inputmode="decimal"></div>
+        <div class="fg"><label>Gessados (%)</label><input type="number" id="m_gessados" placeholder="0.0" step="0.1" min="0" inputmode="decimal"></div>
+        <div class="fg"><label>Chochos/Imaturos (%)</label><input type="number" id="m_chochos" placeholder="0.0" step="0.1" min="0" inputmode="decimal"></div>
+        <div class="fg"><label>Carunchados (%)</label><input type="number" id="m_carunchados" placeholder="0.0" step="0.1" min="0" inputmode="decimal"></div>
+        <div class="fg"><label>Quebrados (%)</label><input type="number" id="m_quebrados" placeholder="0.0" step="0.1" min="0" inputmode="decimal"></div>
+      </div>
+    </div>
+    <div style="display:flex;gap:7px;flex-wrap:wrap">
+      <button onclick="analisar()" class="btp" style="flex:1;margin-top:0">Classificar Amostra →</button>
+      <button onclick="limparCampos('milho')" class="btn-limpar">🗑️ Limpar</button>
+    </div>
+  </div>
+
+  <!-- FEIJÃO -->
+  <div id="fields-feijao" style="display:none">
+    <div class="inseto-toggle ok" id="inseto-feijao" onclick="toggleInseto('feijao')">
+      <div class="inseto-chk" id="inseto-chk-feijao"></div>
+      <span class="inseto-label" id="inseto-label-feijao">🐛 Insetos vivos: Não detectado — Tolerância ZERO</span>
+    </div>
+    <div class="escala-box">
+      <div class="escala-title">Escala de gravidade (maior → menor)</div>
+      <div class="escala-items">
+        <span class="escala-item eg">Mofado</span><span class="escala-item eg">Ardido</span><span class="escala-item eg">Germinado</span>
+        <span class="escala-item eg">Carunchado/Lagarta</span><span class="escala-item el">Danificado</span><span class="escala-item el">Amassado</span>
+        <span class="escala-item el">Partido/Quebrado</span><span class="escala-item el">Imaturo</span>
+      </div>
+    </div>
+    <div class="fcard">
+      <div class="fcard-title">⚖️ MEI — Impurezas <span style="font-size:10px;font-weight:400;color:var(--c3)">(amostra mín. 250g)</span></div>
+      <div class="fgrid">
+        <div class="fg"><label>Peso da amostra (g)</label><input type="number" id="f_am_mei" placeholder="ex: 250" step="1" min="0" inputmode="decimal" onchange="calcMEI('f')"></div>
+        <div class="fg"><label>Peso das impurezas (g)</label><input type="number" id="f_mei_g" placeholder="ex: 3" step="0.01" min="0" inputmode="decimal" onchange="calcMEI('f')"></div>
+        <div class="fg ff"><div class="fg-calc"><span class="fg-calc-label">MEI calculado:</span><span class="fg-calc-val" id="f_mei_pct">—</span></div></div>
+        <div class="fg ff"><label>Insetos mortos (g)</label><input type="number" id="f_insetosmortos_g" placeholder="0.00" step="0.01" min="0" inputmode="decimal" onchange="calcMEI('f')"></div>
+        <div class="fg ff"><div class="fg-calc"><span class="fg-calc-label">Insetos mortos:</span><span class="fg-calc-val" id="f_insetosmortos_pct">—</span></div></div>
+        <div class="fg ff"><label>Umidade (%)</label><input type="number" id="f_umidade" placeholder="ex: 14.0" step="0.1" min="0" inputmode="decimal"></div>
+      </div>
+    </div>
+    <div class="fcard">
+      <div class="fcard-title">🔍 Defeitos <span style="font-size:10px;font-weight:400;color:var(--c3)">(amostra mín. 250g)</span></div>
+      <div class="fgrid">
+        <div class="fg ff"><label>Peso da amostra limpa (g)</label><input type="number" id="f_am_def" placeholder="ex: 250" step="1" min="0" inputmode="decimal" onchange="calcDefeitosF()"></div>
+        <div class="fg"><label>Mofados (g)</label><input type="number" id="f_mofados_g" placeholder="0.00" step="0.01" min="0" inputmode="decimal" onchange="calcDefeitosF()"></div>
+        <div class="fg"><label>Ardidos (g)</label><input type="number" id="f_ardidos_g" placeholder="0.00" step="0.01" min="0" inputmode="decimal" onchange="calcDefeitosF()"></div>
+        <div class="fg"><label>Germinados (g)</label><input type="number" id="f_germinados_g" placeholder="0.00" step="0.01" min="0" inputmode="decimal" onchange="calcDefeitosF()"></div>
+        <div class="fg"><label>Carunchados/Lagartas (g)</label><input type="number" id="f_carunchados_g" placeholder="0.00" step="0.01" min="0" inputmode="decimal" onchange="calcDefeitosF()"></div>
+        <div class="fg"><label>Danificados por percevejo (g) ÷4</label><input type="number" id="f_percevejo_g" placeholder="0.00" step="0.01" min="0" inputmode="decimal" onchange="calcDefeitosF()"></div>
+        <div class="fg"><label>Outros danificados (g)</label><input type="number" id="f_danificados_g" placeholder="0.00" step="0.01" min="0" inputmode="decimal" onchange="calcDefeitosF()"></div>
+        <div class="fg"><label>Amassados (g)</label><input type="number" id="f_amassados_g" placeholder="0.00" step="0.01" min="0" inputmode="decimal" onchange="calcDefeitosF()"></div>
+        <div class="fg"><label>Imaturos (g)</label><input type="number" id="f_imaturos_g" placeholder="0.00" step="0.01" min="0" inputmode="decimal" onchange="calcDefeitosF()"></div>
+        <div class="fg"><label>Partidos/Quebrados (g)</label><input type="number" id="f_quebrados_g" placeholder="0.00" step="0.01" min="0" inputmode="decimal" onchange="calcDefeitosF()"></div>
+        <div class="fg ff" style="background:var(--vf);border-radius:7px;padding:6px 9px;margin-top:3px">
+          <div style="font-size:10px;color:var(--c3);margin-bottom:3px;font-weight:600">TOTAL DEFEITOS</div>
+          <div style="font-size:1.1rem;font-family:'Fraunces',serif;font-weight:900;color:var(--v2)" id="f_total_def">—</div>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;gap:7px;flex-wrap:wrap">
+      <button onclick="analisar()" class="btp" style="flex:1;margin-top:0">Classificar Amostra →</button>
+      <button onclick="limparCampos('feijao')" class="btn-limpar">🗑️ Limpar</button>
+    </div>
+  </div>
+
+  <!-- ARROZ -->
+  <div id="fields-arroz" style="display:none">
+    <div class="inseto-toggle ok" id="inseto-arroz" onclick="toggleInseto('arroz')">
+      <div class="inseto-chk" id="inseto-chk-arroz"></div>
+      <span class="inseto-label" id="inseto-label-arroz">🐛 Insetos vivos: Não detectado</span>
+    </div>
+    <div class="escala-box">
+      <div class="escala-title">Escala de gravidade — Beneficiado Polido</div>
+      <div class="escala-items">
+        <span class="escala-item eg">Mofados+Ardidos</span><span class="escala-item el">Amarelos</span><span class="escala-item el">Rajados</span>
+        <span class="escala-item el">Picados/Manchados</span><span class="escala-item el">Gessados+Verdes</span>
+      </div>
+    </div>
+    <div class="fcard">
+      <div class="fgrid">
+        <div class="fg ff"><label>Subtipo</label><select id="a_subtipo"><option value="beneficiado">Beneficiado Polido</option><option value="parboilizado">Parboilizado Polido</option><option value="casca">Em Casca</option></select></div>
+        <div class="fg"><label>Quebrados (%)</label><input type="number" id="a_quebrados" placeholder="0.0" step="0.1" min="0" inputmode="decimal"></div>
+        <div class="fg"><label>Gessados (%)</label><input type="number" id="a_gessados" placeholder="0.0" step="0.1" min="0" inputmode="decimal"></div>
+        <div class="fg"><label>Mofados+Ardidos (%)</label><input type="number" id="a_mofardidos" placeholder="0.0" step="0.1" min="0" inputmode="decimal"></div>
+        <div class="fg"><label>Picados/Manchados (%)</label><input type="number" id="a_manchados" placeholder="0.0" step="0.1" min="0" inputmode="decimal"></div>
+        <div class="fg"><label>Rajados (%)</label><input type="number" id="a_rajados" placeholder="0.0" step="0.1" min="0" inputmode="decimal"></div>
+        <div class="fg"><label>Amarelos (%)</label><input type="number" id="a_amarelos" placeholder="0.0" step="0.1" min="0" inputmode="decimal"></div>
+        <div class="fg ff"><label>Impurezas (%)</label><input type="number" id="a_impurezas" placeholder="0.0" step="0.1" min="0" inputmode="decimal"></div>
+      </div>
+    </div>
+    <div style="display:flex;gap:7px;flex-wrap:wrap">
+      <button onclick="analisar()" class="btp" style="flex:1;margin-top:0">Classificar Amostra →</button>
+      <button onclick="limparCampos('arroz')" class="btn-limpar">🗑️ Limpar</button>
+    </div>
+  </div>
+
+  <!-- TRIGO -->
+  <div id="fields-trigo" style="display:none">
+    <div class="inseto-toggle ok" id="inseto-trigo" onclick="toggleInseto('trigo')">
+      <div class="inseto-chk" id="inseto-chk-trigo"></div>
+      <span class="inseto-label" id="inseto-label-trigo">🐛 Insetos vivos: Não detectado</span>
+    </div>
+    <div class="escala-box">
+      <div class="escala-title">Escala de gravidade (maior → menor)</div>
+      <div class="escala-items">
+        <span class="escala-item eg">Mofado</span><span class="escala-item eg">Ardido</span><span class="escala-item eg">Dan. pelo calor</span><span class="escala-item eg">Dan. por insetos</span>
+      </div>
+      <div style="font-size:10px;color:var(--c3);margin-top:4px">⚠️ Esverdeados, Germinados, Giberelados e Ponta Preta <strong>NÃO são defeitos</strong> para enquadramento em tipo</div>
+    </div>
+    <div class="fcard">
+      <div class="fgrid">
+        <div class="fg"><label>Ardidos (%)</label><input type="number" id="t_ardidos" placeholder="0.0" step="0.1" min="0" inputmode="decimal"></div>
+        <div class="fg"><label>Mofados (%)</label><input type="number" id="t_mofados" placeholder="0.0" step="0.1" min="0" inputmode="decimal"></div>
+        <div class="fg"><label>Dan. pelo calor (%)</label><input type="number" id="t_calor" placeholder="0.0" step="0.1" min="0" inputmode="decimal"></div>
+        <div class="fg"><label>Dan. por insetos (%)</label><input type="number" id="t_insetos_d" placeholder="0.0" step="0.1" min="0" inputmode="decimal"></div>
+        <div class="fg"><label>Chochos/Triguilhos/Quebrados (%)</label><input type="number" id="t_chochos" placeholder="0.0" step="0.1" min="0" inputmode="decimal"></div>
+        <div class="fg"><label>Peso hectolitro (kg/hL)</label><input type="number" id="t_ph" placeholder="ex: 78" step="0.1" min="0" inputmode="decimal"></div>
+        <div class="fg ff"><label>Impurezas (%)</label><input type="number" id="t_impurezas" placeholder="0.0" step="0.1" min="0" inputmode="decimal"></div>
+        <div class="fg"><label>Germinados (%) — informativo</label><input type="number" id="t_germinados" placeholder="0.0" step="0.1" min="0" inputmode="decimal" style="border-color:#e8c96a"></div>
+        <div class="fg"><label>Esverdeados (%) — informativo</label><input type="number" id="t_esverdeados" placeholder="0.0" step="0.1" min="0" inputmode="decimal" style="border-color:#e8c96a"></div>
+      </div>
+    </div>
+    <div class="trigo-info">ℹ️ <strong>Atenção:</strong> Esverdeados, Germinados, Giberelados e Ponta Preta NÃO entram no enquadramento em tipo (apenas informativos). Defina o Grupo antes de classificar: Grupo I = alimentação humana direta; Grupo II = moagem.</div>
+    <div style="display:flex;gap:7px;flex-wrap:wrap">
+      <button onclick="analisar()" class="btp" style="flex:1;margin-top:0">Classificar Amostra →</button>
+      <button onclick="limparCampos('trigo')" class="btn-limpar">🗑️ Limpar</button>
+    </div>
+  </div>
+
+  <div id="resultadoAmostra" style="display:none"></div>
+</div>
+
+<!-- CALCULADORA -->
+<div class="view" id="tab-calc">
+  <div class="stitle">🧮 Calculadora de Desconto</div>
+  <div class="ssub">Fórmulas oficiais APROSOJA/MS com taxa de secagem por faixas.</div>
+  <div class="calc-card">
+    <div class="calc-grid">
+      <div class="calc-field ff"><label>Cultura</label><select id="calc_cultura"><option value="soja">🌱 Soja</option><option value="milho">🌽 Milho</option><option value="feijao">🫘 Feijão</option><option value="arroz">🌾 Arroz</option><option value="trigo">🌿 Trigo</option></select></div>
+      <div class="calc-field"><label>Peso bruto (kg)</label><input type="number" id="calc_peso" placeholder="ex: 30000" min="0" inputmode="decimal"></div>
+      <div class="calc-field"><label>Preço / saca 60kg (R$)</label><input type="number" id="calc_preco" placeholder="ex: 120.00" step="0.01" min="0" inputmode="decimal"></div>
+      <div class="calc-field"><label>Impurezas encontradas (%)</label><input type="number" id="calc_imp" placeholder="ex: 2.0" step="0.1" min="0" inputmode="decimal"></div>
+      <div class="calc-field"><label>Tolerância impurezas (%)</label><input type="number" id="calc_impbase" value="1" step="0.1" min="0" inputmode="decimal"></div>
+      <div class="calc-field"><label>Umidade encontrada (%)</label><input type="number" id="calc_umidade" placeholder="ex: 16.5" step="0.1" min="0" inputmode="decimal"></div>
+      <div class="calc-field"><label>Umidade base (%)</label><input type="number" id="calc_umbase" value="14" step="0.1" min="0" inputmode="decimal"></div>
+      <div class="calc-field"><label>Limite sem taxa secagem (%)</label><input type="number" id="calc_limsec" value="16" step="0.1" min="0" inputmode="decimal"></div>
+      <div class="calc-field"><label>Taxa de secagem (%)</label><input type="number" id="calc_txsec" value="2" step="0.1" min="0" inputmode="decimal"></div>
+      <div class="calc-field"><label>Defeitos graves encontrados (%)</label><input type="number" id="calc_defeitos" placeholder="ex: 3.0" step="0.1" min="0" inputmode="decimal"></div>
+      <div class="calc-field"><label>Tolerância defeitos (%)</label><input type="number" id="calc_defbase" value="2" step="0.1" min="0" inputmode="decimal"></div>
+    </div>
+    <button class="calc-btn" onclick="calcDesconto()">Calcular Desconto →</button>
+    <div class="calc-result" id="calc_result"></div>
+    <div id="calc_resumo" style="display:none" class="calc-resumo">
+      <div class="calc-resumo-item">
+        <div class="calc-resumo-val" id="cr_sacas">—</div>
+        <div class="calc-resumo-label">Sacas líquidas</div>
+      </div>
+      <div class="calc-resumo-item destaque">
+        <div class="calc-resumo-val" id="cr_valor">—</div>
+        <div class="calc-resumo-label">💰 Valor líquido</div>
+      </div>
+      <div class="calc-resumo-item">
+        <div class="calc-resumo-val" id="cr_desc_total">—</div>
+        <div class="calc-resumo-label">Total descontado</div>
+      </div>
+      <div class="calc-resumo-item">
+        <div class="calc-resumo-val" id="cr_pct_desc">—</div>
+        <div class="calc-resumo-label">% desconto</div>
+      </div>
+    </div>
+  </div>
+  <div class="aviso">⚠️ Fórmulas baseadas na Cartilha APROSOJA/MS. Sequência: impurezas → umidade → defeitos. Taxa de secagem varia por empresa.</div>
+</div>
+
+<!-- TABELAS -->
+<div class="view" id="tab-tabelas">
+  <div class="stitle">📋 Tabelas de Referência</div>
+  <div class="ssub">Limites oficiais do MAPA para consulta rápida.</div>
+  <div class="ref-tabs">
+    <button class="ref-tab active" onclick="setRefTab('soja')">🌱 Soja</button>
+    <button class="ref-tab" onclick="setRefTab('milho')">🌽 Milho</button>
+    <button class="ref-tab" onclick="setRefTab('feijao')">🫘 Feijão</button>
+    <button class="ref-tab" onclick="setRefTab('arroz')">🌾 Arroz</button>
+    <button class="ref-tab" onclick="setRefTab('trigo')">🌿 Trigo</button>
+    <button class="ref-tab" onclick="setRefTab('defeitos')">⚠️ Defeitos</button>
+  </div>
+  <div class="ref-content active" id="ref-soja">
+    <div class="slabel" style="margin-bottom:5px">Grupo I — IN 11/2007</div>
+    <table class="ref-table"><thead><tr><th>Parâmetro</th><th>Tipo 1</th><th>Tipo 2</th></tr></thead><tbody>
+      <tr><td>Ardidos + Queimados</td><td>≤ 1,0%</td><td>≤ 2,0%</td></tr>
+      <tr><td>Máx. Queimados</td><td>≤ 0,3%</td><td>≤ 1,0%</td></tr>
+      <tr><td>Mofados</td><td>≤ 0,5%</td><td>≤ 1,5%</td></tr>
+      <tr><td>Total Avariados</td><td>≤ 8,0%</td><td>≤ 15,0%</td></tr>
+      <tr><td>Esverdeados (individual)</td><td>≤ 2,0%</td><td>≤ 4,0%</td></tr>
+      <tr><td>PQA: Quebrados+Amassados (individual)</td><td>≤ 15,0%</td><td>≤ 30,0%</td></tr>
+      <tr><td>Impurezas (MEI)</td><td>≤ 1,0%</td><td>≤ 1,0%</td></tr>
+    </tbody></table>
+    <div style="margin-top:.7rem" class="slabel">Grupo II — Padrão Básico</div>
+    <table class="ref-table"><thead><tr><th>Parâmetro</th><th>Padrão Básico</th></tr></thead><tbody>
+      <tr><td>Ardidos + Queimados</td><td>≤ 4,0%</td></tr>
+      <tr><td>Mofados</td><td>≤ 6,0%</td></tr>
+      <tr><td>Total Avariados</td><td>≤ 30,0%</td></tr>
+      <tr><td>Esverdeados (individual)</td><td>≤ 8,0%</td></tr>
+      <tr><td>PQA (individual)</td><td>≤ 8,0%</td></tr>
+      <tr><td>Impurezas (MEI)</td><td>≤ 1,0%</td></tr>
+    </tbody></table>
+    <div class="ref-note">⛔ Desclassificado: graves >40% (outros usos), >12% (alim. humana), insetos vivos/mortos (alim. humana), odor estranho.<br>ℹ️ Picados por inseto sugador: % ÷ 4 antes de somar. Mancha púrpura e mancha café NÃO são defeitos.</div>
+  </div>
+  <div class="ref-content" id="ref-milho">
+    <table class="ref-table"><thead><tr><th>Parâmetro</th><th>Tipo 1</th><th>Tipo 2</th><th>Tipo 3</th></tr></thead><tbody>
+      <tr><td>Ardidos</td><td>≤ 1%</td><td>≤ 2%</td><td>≤ 3%</td></tr>
+      <tr><td>Total Avariados</td><td>≤ 6%</td><td>≤ 10%</td><td>≤ 15%</td></tr>
+      <tr><td>Carunchados</td><td>≤ 2%</td><td>≤ 3%</td><td>≤ 4%</td></tr>
+      <tr><td>Quebrados</td><td>≤ 3%</td><td>≤ 4%</td><td>≤ 5%</td></tr>
+      <tr><td>Impurezas</td><td>≤ 1%</td><td>≤ 1,5%</td><td>≤ 2%</td></tr>
+    </tbody></table>
+    <div class="ref-note">Fora de Tipo: ardidos >5%, total >20%, carunchados >8%. Insetos vivos = Fora de Tipo (exige tratamento). Gravidade: mofado>ardido>fermentado>germinado>carunchado>chocho/imaturo>gessado.</div>
+  </div>
+  <div class="ref-content" id="ref-feijao">
+    <table class="ref-table"><thead><tr><th>Enquadramento</th><th>Mofados+Ardidos+Germ.</th><th>Carunchados+Lagartas</th><th>Total Leves</th><th>Impurezas+ME</th><th>Insetos mortos</th></tr></thead><tbody>
+      <tr><td><span class="badge-tipo b1">Tipo 1</span></td><td>≤ 0,5%</td><td>≤ 0,1%</td><td>≤ 1,5%</td><td>≤ 1,5%</td><td>≤ 2,5%</td></tr>
+      <tr><td><span class="badge-tipo b2">Tipo 2</span></td><td>≤ 1,0%</td><td>≤ 0,2%</td><td>≤ 3,0%</td><td>≤ 3,0%</td><td>≤ 6,5%</td></tr>
+      <tr><td><span class="badge-tipo b3">Tipo 3</span></td><td>≤ 2,0%</td><td>≤ 0,3%</td><td>≤ 6,0%</td><td>≤ 6,0%</td><td>≤ 16,0%</td></tr>
+      <tr><td><span class="badge-tipo bf">Fora de Tipo</span></td><td>≤ 4,0%</td><td>≤ 0,6%</td><td>≤ 12,0%</td><td>≤ 12,0%</td><td>&gt; 16%</td></tr>
+    </tbody></table>
+    <div class="ref-note">⛔ Insetos vivos: tolerância ZERO — desclassificado imediatamente. Danificados por percevejo: % ÷ 4, entra nos defeitos leves. Grão alfinetado sem dano interno = grão normal.</div>
+  </div>
+  <div class="ref-content" id="ref-arroz">
+    <div class="slabel" style="margin-bottom:5px">Beneficiado Polido — IN 6/2009 (5 tipos)</div>
+    <table class="ref-table"><thead><tr><th>Tipo</th><th>MEI</th><th>Mof+Ard</th><th>Pic/Manch</th><th>Gess+Verd</th><th>Rajados</th><th>Amarelos</th><th>Qbr+Quirera</th></tr></thead><tbody>
+      <tr><td>1</td><td>0,1%</td><td>0,15%</td><td>1,75%</td><td>2%</td><td>1%</td><td>0,5%</td><td>7,5%</td></tr>
+      <tr><td>2</td><td>0,2%</td><td>0,30%</td><td>3%</td><td>4%</td><td>1,5%</td><td>1%</td><td>15%</td></tr>
+      <tr><td>3</td><td>0,3%</td><td>0,50%</td><td>4,5%</td><td>6%</td><td>2%</td><td>2%</td><td>25%</td></tr>
+      <tr><td>4</td><td>0,4%</td><td>1,0%</td><td>6%</td><td>8%</td><td>3%</td><td>3%</td><td>35%</td></tr>
+      <tr><td>5</td><td>0,5%</td><td>1,5%</td><td>8%</td><td>10%</td><td>4%</td><td>5%</td><td>45%</td></tr>
+    </tbody></table>
+    <div class="ref-note">Peck (alfinetada) NÃO é defeito. Desclassificado: Mof+Ard ≥5% (alim. humana), MEI ≥3%. Insetos mortos >0,10% = desclassificado (beneficiado/alim. humana).</div>
+  </div>
+  <div class="ref-content" id="ref-trigo">
+    <div class="slabel" style="margin-bottom:5px">Trigo Grupo II — IN 38/2010</div>
+    <table class="ref-table"><thead><tr><th>Tipo</th><th>PH mín.</th><th>Calor+Mofo+Ardidos</th><th>Dan. Insetos</th><th>Chochos+Triguilhos+Qbr</th><th>Total Defeitos</th><th>Impurezas</th></tr></thead><tbody>
+      <tr><td>1</td><td>78</td><td>≤ 0,5%</td><td>≤ 0,5%</td><td>≤ 1,5%</td><td>≤ 2,0%</td><td>≤ 1,0%</td></tr>
+      <tr><td>2</td><td>75</td><td>≤ 1,0%</td><td>≤ 1,0%</td><td>≤ 2,5%</td><td>≤ 3,5%</td><td>≤ 1,5%</td></tr>
+      <tr><td>3</td><td>72</td><td>≤ 2,0%</td><td>≤ 2,0%</td><td>≤ 5,0%</td><td>≤ 7,0%</td><td>≤ 2,0%</td></tr>
+    </tbody></table>
+    <div class="ref-note">Esverdeados, Germinados, Giberelados e Ponta Preta NÃO são defeitos para enquadramento em tipo. Desclassificado: Grupo I graves >5%, Grupo II graves >10%. Insetos vivos: Grupo I = desclassificado; Grupo II = Fora de Tipo.</div>
+  </div>
+  <div class="ref-content" id="ref-defeitos">
+    <div class="slabel" style="margin-bottom:7px">Principais Defeitos por Cultura</div>
+    <div class="defects-grid">
+      <div class="defect-card"><div class="defect-nome">🌱 Queimado (Soja)</div><span class="defect-tipo dt-grave">Grave</span><div class="defect-desc">Grão carbonizado. Maior gravidade na escala.</div></div>
+      <div class="defect-card"><div class="defect-nome">🌱 Ardido (Soja)</div><span class="defect-tipo dt-grave">Grave</span><div class="defect-desc">Fermentado com coloração marrom/escura na polpa afetando o cotilédone.</div></div>
+      <div class="defect-card"><div class="defect-nome">🌱 Esverdeado (Soja)</div><span class="defect-tipo dt-leve">Leve</span><div class="defect-desc">Coloração verde no cotilédone. Verificado separadamente — lim. 8%.</div></div>
+      <div class="defect-card"><div class="defect-nome">🌱 Picado/Sugador (Soja)</div><span class="defect-tipo dt-leve">Leve</span><div class="defect-desc">% calculado e dividido por 4 antes de somar aos avariados.</div></div>
+      <div class="defect-card"><div class="defect-nome">🌽 Gessado (Milho)</div><span class="defect-tipo dt-leve">Leve</span><div class="defect-desc">Endosperma amiláceo com aspecto córneo opaco, branco-leitoso.</div></div>
+      <div class="defect-card"><div class="defect-nome">🌽 Carunchado (Milho)</div><span class="defect-tipo dt-leve">Leve</span><div class="defect-desc">Ataque de pragas de armazenamento. Contado separadamente dos avariados.</div></div>
+      <div class="defect-card"><div class="defect-nome">🫘 Percevejo (Feijão)</div><span class="defect-tipo dt-leve">Leve</span><div class="defect-desc">Confirmado por mancha interna. % ÷ 4 antes de somar leves. Alfinetado sem dano = normal.</div></div>
+      <div class="defect-card"><div class="defect-nome">🌾 Peck (Arroz)</div><span class="defect-tipo dt-info">Informativo</span><div class="defect-desc">Alfinetadas no arroz. NÃO é defeito conforme IN 6/2009.</div></div>
+      <div class="defect-card"><div class="defect-nome">🌿 Esverdeado (Trigo)</div><span class="defect-tipo dt-info">Informativo</span><div class="defect-desc">NÃO é defeito para enquadramento em tipo no trigo.</div></div>
+      <div class="defect-card"><div class="defect-nome">🌿 Giberelado (Trigo)</div><span class="defect-tipo dt-info">Informativo</span><div class="defect-desc">Tegumento descolorido/esbranquiçado. NÃO é defeito.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- GLOSSÁRIO -->
+<div class="view" id="tab-glossario">
+  <div class="stitle">📖 Glossário Técnico</div>
+  <div class="ssub">Termos e defeitos organizados por cultura. Toque para ver a definição.</div>
+  <input class="gloss-search" id="glossSearch" placeholder="Buscar termo técnico..." oninput="filtrarGloss(this.value)">
+  <div class="gloss-filter">
+    <button class="gloss-filter-btn active" onclick="filtrarGlossCat(this,'todos')">Todos</button>
+    <button class="gloss-filter-btn" onclick="filtrarGlossCat(this,'soja')">🌱 Soja</button>
+    <button class="gloss-filter-btn" onclick="filtrarGlossCat(this,'milho')">🌽 Milho</button>
+    <button class="gloss-filter-btn" onclick="filtrarGlossCat(this,'feijao')">🫘 Feijão</button>
+    <button class="gloss-filter-btn" onclick="filtrarGlossCat(this,'arroz')">🌾 Arroz</button>
+    <button class="gloss-filter-btn" onclick="filtrarGlossCat(this,'trigo')">🌿 Trigo</button>
+    <button class="gloss-filter-btn" onclick="filtrarGlossCat(this,'geral')">📚 Geral</button>
+  </div>
+  <div id="glossLista"></div>
+</div>
+
+<!-- FAQ -->
+<div class="view" id="tab-faq">
+  <div class="stitle">❓ Perguntas Frequentes</div>
+  <div class="ssub">Dúvidas comuns respondidas com base nas normas do MAPA.</div>
+  <div class="faq-cat">
+    <button class="faq-cat-btn active" onclick="filtrarFaq(this,'todos')">Todos</button>
+    <button class="faq-cat-btn" onclick="filtrarFaq(this,'soja')">🌱 Soja</button>
+    <button class="faq-cat-btn" onclick="filtrarFaq(this,'milho')">🌽 Milho</button>
+    <button class="faq-cat-btn" onclick="filtrarFaq(this,'feijao')">🫘 Feijão</button>
+    <button class="faq-cat-btn" onclick="filtrarFaq(this,'arroz')">🌾 Arroz</button>
+    <button class="faq-cat-btn" onclick="filtrarFaq(this,'geral')">⚙️ Geral</button>
+  </div>
+  <div id="faqLista"></div>
+</div>
+
+<!-- HISTÓRICO -->
+<div class="view" id="tab-historico">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.6rem">
+    <div class="stitle" style="margin-bottom:0">🕐 Histórico da Sessão</div>
+    <button class="hist-clear" onclick="limparHistorico()">Limpar</button>
+  </div>
+  <div class="hist-filter">
+    <button class="hist-filter-btn active" onclick="filtrarHist(this,'todos')">Todos</button>
+    <button class="hist-filter-btn" onclick="filtrarHist(this,'amostra')">🧪 Amostras</button>
+    <button class="hist-filter-btn" onclick="filtrarHist(this,'consulta')">💬 Consultas</button>
+    <button class="hist-filter-btn" onclick="filtrarHist(this,'desconto')">🧮 Descontos</button>
+  </div>
+  <div id="historicoLista"><div class="hist-empty">Nenhuma análise realizada ainda.</div></div>
+</div>
+
+<!-- PLANOS -->
+<div class="view" id="tab-planos">
+  <div class="stitle">Planos GrãoCerto</div>
+  <div class="ssub">Escolha o plano ideal para o seu perfil.</div>
+  <div class="pgrid">
+    <div class="pc"><div class="pc-nm">Gratuito</div><div class="pc-pr">R$0<small>/mês</small></div><ul class="pc-ft" style="margin-top:5px"><li>10 consultas/mês</li><li>5 análises imagem</li><li>5 culturas</li><li>Calculadora oficial</li><li>Glossário + FAQ</li></ul></div>
+    <div class="pc dest"><div class="pbdg">POPULAR</div><div class="pc-nm">Pro</div><div class="pc-pr">R$29<small>/mês</small></div><ul class="pc-ft" style="margin-top:5px"><li>Consultas ilimitadas</li><li>Imagens ilimitadas</li><li>Histórico salvo</li><li>Todas as culturas</li><li>Suporte prioritário</li></ul></div>
+  </div>
+  <div class="emp-card">
+    <div style="font-family:'Fraunces',serif;font-weight:700;font-size:.88rem;color:var(--v2);margin-bottom:3px">🏢 Plano Empresa</div>
+    <div style="font-size:11.5px;color:var(--c2);line-height:1.65">Até 20 classificadores em um plano.</div>
+    <button onclick="cw()" class="btp" style="width:auto;padding:7px 15px;margin-top:7px">💬 Falar no WhatsApp</button>
+  </div>
+  <div class="divider"></div>
+  <div class="fl">
+    <svg width="30" height="30" viewBox="0 0 30 30" fill="none"><rect x="2" y="15" width="11" height="11" rx="1.3" fill="#95d5b2" transform="rotate(-15 2 15)"/><rect x="8" y="8" width="11" height="11" rx="1.3" fill="#74c69d" transform="rotate(-15 8 8)"/><rect x="14" y="3" width="11" height="11" rx="1.3" fill="#2d6a4f" transform="rotate(-15 14 3)"/></svg>
+    <div><div class="fl-dev">Uma solução</div><div class="fl-emp">LORD Serviços e Treinamentos</div><div class="fl-aut">Classificação Vegetal • MAPA</div></div>
+  </div>
+</div>
+
+
+<!-- EMPRESA -->
+<div class="view" id="tab-empresa">
+  <div class="stitle">🏢 Painel Empresa</div>
+  <div class="ssub">Registre cargas, acompanhe o painel do dia e exporte relatórios.</div>
+
+  <!-- CONFIG EMPRESA -->
+  <div class="emp-config" id="configEmpresa" style="display:none">
+    <div class="emp-config-title">⚙️ Configuração da Empresa</div>
+    <div class="emp-grid">
+      <div class="emp-field emp-ff"><label>Nome da Empresa</label><input type="text" id="emp_nome" placeholder="ex: Armazém Central Ltda" maxlength="60"></div>
+      <div class="emp-field"><label>CNPJ</label><input type="text" id="emp_cnpj" placeholder="00.000.000/0001-00" maxlength="20"></div>
+      <div class="emp-field"><label>Cidade / UF</label><input type="text" id="emp_cidade" placeholder="ex: Sinop / MT" maxlength="40"></div>
+      <div class="emp-field emp-ff"><label>Responsável Técnico</label><input type="text" id="emp_resp" placeholder="Nome do classificador responsável" maxlength="60"></div>
+      <div class="emp-field emp-ff"><label>Registro MAPA</label><input type="text" id="emp_mapa" placeholder="Número de registro no MAPA" maxlength="30"></div>
+    </div>
+    <div style="display:flex;gap:7px;margin-top:9px">
+      <button onclick="salvarConfigEmpresa()" class="btn-reg" style="margin-top:0">Salvar Configuração</button>
+      <button onclick="toggleConfig()" style="background:none;border:1px solid var(--b2);border-radius:8px;padding:7px 14px;font-size:12px;cursor:pointer;color:var(--c3);font-family:'DM Sans',sans-serif">Cancelar</button>
+    </div>
+  </div>
+
+  <!-- HEADER EMPRESA -->
+  <div id="empHeader" class="emp-config">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <div>
+        <div id="empNomeDisplay" style="font-family:'Fraunces',serif;font-weight:900;font-size:1rem;color:var(--c1)">Empresa não configurada</div>
+        <div id="empCidadeDisplay" style="font-size:10.5px;color:var(--c3);margin-top:2px"></div>
+        <div id="empRespDisplay" style="font-size:10.5px;color:var(--c2);margin-top:1px"></div>
+      </div>
+      <button onclick="toggleConfig()" style="background:var(--be);border:1px solid var(--b2);border-radius:7px;padding:5px 11px;font-size:11px;cursor:pointer;color:var(--c2);font-family:'DM Sans',sans-serif">✏️ Editar</button>
+    </div>
+  </div>
+
+  <!-- ESTATÍSTICAS DO DIA -->
+  <div class="slabel">Resumo de hoje</div>
+  <div class="painel-stats">
+    <div class="stat-card"><div class="stat-val" id="stat_cargas">0</div><div class="stat-label">Cargas</div></div>
+    <div class="stat-card"><div class="stat-val" id="stat_peso">0t</div><div class="stat-label">Peso total</div></div>
+    <div class="stat-card"><div class="stat-val" id="stat_cult">—</div><div class="stat-label">+ frequente</div></div>
+  </div>
+
+  <!-- REGISTRAR CARGA -->
+  <div class="carga-form">
+    <div class="emp-config-title">➕ Registrar Nova Carga</div>
+    <div class="emp-grid">
+      <div class="emp-field"><label>Placa do Caminhão</label><input type="text" id="c_placa" placeholder="ex: ABC-1234" maxlength="10" style="text-transform:uppercase"></div>
+      <div class="emp-field"><label>Produtor / Fornecedor</label><input type="text" id="c_produtor" placeholder="Nome do produtor" maxlength="60"></div>
+      <div class="emp-field"><label>Cultura</label>
+        <select id="c_cultura">
+          <option value="Soja">🌱 Soja</option>
+          <option value="Milho">🌽 Milho</option>
+          <option value="Feijão">🫘 Feijão</option>
+          <option value="Arroz">🌾 Arroz</option>
+          <option value="Trigo">🌿 Trigo</option>
+        </select>
+      </div>
+      <div class="emp-field"><label>Peso Bruto (kg)</label><input type="number" id="c_peso" placeholder="ex: 30000" min="0" inputmode="decimal"></div>
+      <div class="emp-field"><label>Resultado / Tipo</label>
+        <select id="c_tipo">
+          <option value="✅ Tipo 1">✅ Tipo 1</option>
+          <option value="✅ Tipo 2">✅ Tipo 2</option>
+          <option value="⚠️ Tipo 3">⚠️ Tipo 3</option>
+          <option value="⚠️ Padrão Básico GII">⚠️ Padrão Básico GII</option>
+          <option value="🚫 Fora de Tipo">🚫 Fora de Tipo</option>
+          <option value="⛔ Desclassificado">⛔ Desclassificado</option>
+        </select>
+      </div>
+      <div class="emp-field"><label>Umidade (%)</label><input type="number" id="c_umidade" placeholder="ex: 14.5" step="0.1" min="0" inputmode="decimal"></div>
+      <div class="emp-field emp-ff"><label>Observações</label><input type="text" id="c_obs" placeholder="ex: Carga rejeitada, inseto vivo, etc." maxlength="120"></div>
+    </div>
+    <button onclick="registrarCarga()" class="btn-reg">Registrar Carga →</button>
+  </div>
+
+  <!-- FILTROS E LISTA -->
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.6rem">
+    <div class="slabel" style="margin-bottom:0">Cargas registradas</div>
+    <div style="display:flex;gap:5px">
+      <button onclick="exportarCSV()" class="btn-exp">📥 Exportar CSV</button>
+      <button onclick="limparCargas()" class="hist-clear">Limpar tudo</button>
+    </div>
+  </div>
+  <div class="emp-filter">
+    <input type="text" id="filtro_produtor" placeholder="Buscar produtor..." oninput="renderCargas()">
+    <select id="filtro_cultura" onchange="renderCargas()">
+      <option value="">Todas as culturas</option>
+      <option value="Soja">🌱 Soja</option>
+      <option value="Milho">🌽 Milho</option>
+      <option value="Feijão">🫘 Feijão</option>
+      <option value="Arroz">🌾 Arroz</option>
+      <option value="Trigo">🌿 Trigo</option>
+    </select>
+    <select id="filtro_tipo" onchange="renderCargas()">
+      <option value="">Todos os tipos</option>
+      <option value="✅">✅ Aprovados</option>
+      <option value="⚠️">⚠️ Atenção</option>
+      <option value="🚫">🚫 Fora de Tipo</option>
+      <option value="⛔">⛔ Desclassificados</option>
+    </select>
+  </div>
+  <div id="cargaLista"><div class="emp-empty">Nenhuma carga registrada ainda.<br>Preencha o formulário acima para começar.</div></div>
+</div>
+
+<!-- SOBRE -->
+<div class="view" id="tab-sobre">
+  <div class="stitle">Sobre o GrãoCerto</div>
+  <div class="scard">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:9px;padding-bottom:9px;border-bottom:1px solid var(--b2)">
+      <svg width="42" height="42" viewBox="0 0 42 42" fill="none"><rect x="3" y="21" width="16" height="16" rx="2" fill="#95d5b2" transform="rotate(-15 3 21)"/><rect x="11" y="12" width="16" height="16" rx="2" fill="#74c69d" transform="rotate(-15 11 12)"/><rect x="20" y="5" width="16" height="16" rx="2" fill="#2d6a4f" transform="rotate(-15 20 5)"/></svg>
+      <div><div style="font-family:'Fraunces',serif;font-weight:900;font-size:.95rem;color:var(--c1)">Nilson Andrade</div><div style="font-size:10.5px;color:var(--c3)">Classificador Oficial • Coord. de Operações</div><span style="display:inline-block;background:var(--vp);color:var(--v2);font-size:9px;padding:2px 7px;border-radius:4px;margin-top:3px;font-weight:600">Credenciado MAPA</span></div>
+    </div>
+    <div style="font-size:11.5px;color:var(--c2);line-height:1.7">Desenvolvido por <strong>Nilson Andrade</strong> com base nas apostilas da <strong>LORD Serviços e Treinamentos</strong>.</div>
+  </div>
+  <div class="scard">
+    <div style="font-family:'Fraunces',serif;font-weight:700;font-size:.85rem;margin-bottom:6px;color:var(--c1)">📋 Base Normativa</div>
+    <div style="font-size:11px;color:var(--c2);line-height:2">• IN 11/2007 + IN 37/2007 — Soja<br>• IN 60/2011 — Milho<br>• IN 12/2008 + IN 48/2011 — Feijão<br>• IN 6/2009 + IN 2/2012 — Arroz<br>• IN 38/2010 — Trigo<br>• Cartilha APROSOJA/MS — Descontos<br>• Referencial Fotográfico MAPA 2022</div>
+  </div>
+  <div class="scard" style="margin-top:.6rem">
+    <div style="font-family:'Fraunces',serif;font-weight:700;font-size:.85rem;margin-bottom:8px;color:var(--c1)">🆕 O que há de novo na v4.0</div>
+    <div style="font-size:11px;color:var(--c2);line-height:1.9">
+      • Análise de amostra por <strong>peso em gramas</strong> (cálculo automático)<br>
+      • <strong>Duas seções separadas</strong>: MEI (250g-1kg) e defeitos (50g-125g+)<br>
+      • Picados por inseto sugador <strong>÷4 automático</strong> (soja e feijão)<br>
+      • Danificados por percevejo no feijão (IN 48/2011)<br>
+      • Arroz com <strong>5 tipos</strong> completos (IN 6/2009)<br>
+      • Calculadora com <strong>taxa de secagem por faixas</strong><br>
+      • <strong>Toggle insetos vivos</strong> em todas as culturas<br>
+      • Glossário filtrado por cultura<br>
+      • Laudo orientativo com observação livre<br>
+      • Alerta automático próximo da desclassificação
+    </div>
+  </div>
+  <div style="font-size:10px;color:var(--c3);text-align:center;margin-top:.8rem;line-height:1.8">
+    GrãoCerto v4.0 • LORD Serviços e Treinamentos<br>
+    Nilson Andrade • Classificador Credenciado MAPA<br>
+    ℹ️ As análises são orientativas e não substituem laudos oficiais.
+  </div>
+</div>
+
+<!-- MODAL -->
+<!-- WPP FAB -->
+<button class="wpp-fab" onclick="cw()" title="Falar com a LORD Serviços">💬</button>
+
+<div class="mo" id="upModal"><div class="mo-box"><span class="mo-x" onclick="cm()">✕</span><div style="font-size:1.4rem;margin-bottom:6px">🌾</div><div class="mo-title">Limite atingido</div><div style="font-size:12px;color:var(--c3);margin:4px 0 9px;line-height:1.6">Assine o <strong>GrãoCerto Pro</strong> por R$29/mês.</div><button class="btp">Assinar Pro — R$29/mês</button><button class="bto" onclick="cm()">Continuar Gratuito</button></div></div>
+
+<script>
+// ========== ESTADO ==========
+let sc='Soja',sn='IN 11/2007',sic='Soja',fc=10,ifc=5,ld=false,ib64=null,modo='estudante',dk=false,hist=[];
+let insetoVivo={soja:false,milho:false,feijao:false,arroz:false,trigo:false};
+let ultimaCultura = localStorage.getItem('gc_ultima_cultura')||'soja';
+let histFiltro='todos';
+
+// ========== DADOS ==========
+const QPS={Soja:['O que é grão ardido?','Limite de mofados Tipo 1','O que é grão esverdeado?','Quando a soja é desclassificada?','Diferença Grupo I e Grupo II','Escala de gravidade da soja'],Milho:['O que é grão gessado?','Limite de ardidos por tipo','O que é grão carunchado?','Fora de Tipo no milho','Diferença ardido vs fermentado','Escala de gravidade do milho'],Feijão:['Tipos do feijão carioca','Inseto vivo: o que ocorre?','Diferença Tipo 1, 2 e 3','Danificado por percevejo: como calcular?','Como determinar a classe','Limite de defeitos por tipo'],Arroz:['Diferença beneficiado e parboilizado','O que é grão gessado no arroz?','O que é Peck?','Tipos do arroz beneficiado','Defeitos do parboilizado','Quantos tipos tem o arroz beneficiado?'],Trigo:['Como funciona o peso hectolitro?','Tipos do trigo IN 38/2010','Esverdeados contam como defeito no trigo?','Limite de germinados por tipo','Quando o trigo é desclassificado?','O que é giberelado no trigo?']};
+
+const GLOSS=[
+  {t:'Ardido',c:'defeito',cult:'soja',cat:'gc-defeito',d:'Grão visivelmente fermentado com coloração <em>marrom-escura acentuada</em> afetando o cotilédone. Inclui grãos queimados por secagem. <em>Defeito grave</em>. Na escala: segundo maior gravidade (abaixo do queimado).'},
+  {t:'Queimado',c:'defeito',cult:'soja',cat:'gc-defeito',d:'Grão ou pedaço de grão <em>carbonizado</em>. É o defeito de <em>maior gravidade</em> na escala da soja.'},
+  {t:'Mofado',c:'defeito',cult:'soja',cat:'gc-defeito',d:'Grão com fungos (mofo ou bolor) <em>visíveis a olho nu</em>. Defeito grave. Penúltimo na escala de graves da soja.'},
+  {t:'Fermentado',c:'defeito',cult:'soja',cat:'gc-defeito',d:'Grão com alteração visível na cor do cotilédone por fermentação, mas sem a coloração marrom escura dos ardidos. <em>Defeito leve</em>.'},
+  {t:'Esverdeado',c:'defeito',cult:'soja',cat:'gc-defeito',d:'Grão com desenvolvimento fisiológico completo que apresenta coloração <em>totalmente esverdeada</em> no cotilédone. <em>Defeito leve</em>. Verificado <em>separadamente</em> — tolerância individual de até 8% (GII).'},
+  {t:'Germinado (Soja)',c:'defeito',cult:'soja',cat:'gc-defeito',d:'Grão que apresenta <em>emissão visível da radícula</em>. Defeito leve. Indica absorção excessiva de umidade.'},
+  {t:'Danificado (Soja)',c:'defeito',cult:'soja',cat:'gc-defeito',d:'Grão com manchas na polpa, deformado, perfurado ou atacado por doenças/insetos. Defeito leve. Picados por insetos sugadores: <em>% ÷ 4 antes de somar</em> aos avariados.'},
+  {t:'Imaturo / Chocho (Soja)',c:'defeito',cult:'soja',cat:'gc-defeito',d:'Grão atrofiado, enrugado, desprovido de massa interna. <em>Defeito leve</em>.'},
+  {t:'PQA: Partidos+Quebrados+Amassados',c:'defeito',cult:'soja',cat:'gc-defeito',d:'Pedaços de grãos retidos na peneira 3mm. Verificados <em>separadamente</em> dos avariados — tolerância individual de até 30% (GII PB).'},
+  {t:'Mancha Púrpura (Soja)',c:'defeito',cult:'soja',cat:'gc-defeito',d:'Manchas arroxeadas no tegumento. <em>NÃO é defeito</em> conforme IN 11/2007.'},
+  {t:'Mancha Café / Derramamento de Hilo',c:'defeito',cult:'soja',cat:'gc-defeito',d:'Manchas escuras a partir do hilo. <em>NÃO é defeito</em> conforme IN 11/2007.'},
+  {t:'Ardido (Milho)',c:'defeito',cult:'milho',cat:'gc-defeito',d:'Grão com coloração marrom/escura por fermentação. Segundo na escala de gravidade do milho. <em>Defeito grave</em>.'},
+  {t:'Mofado (Milho)',c:'defeito',cult:'milho',cat:'gc-defeito',d:'Fungo visível a olho nu. <em>Maior gravidade</em> na escala do milho. Inclui coloração esverdeada/azulada no germe.'},
+  {t:'Gessado (Milho)',c:'defeito',cult:'milho',cat:'gc-defeito',d:'Endosperma amiláceo com aspecto <em>córneo opaco, branco-leitoso</em>. Defeito leve no milho.'},
+  {t:'Carunchado (Milho)',c:'defeito',cult:'milho',cat:'gc-defeito',d:'Grão atacado por insetos de armazenamento. Contado <em>separadamente dos avariados</em> no milho. Indica armazenamento inadequado.'},
+  {t:'Mofado (Feijão)',c:'defeito',cult:'feijao',cat:'gc-defeito',d:'Colônias de fungos visíveis a olho nu. <em>Maior gravidade</em> na escala do feijão.'},
+  {t:'Ardido (Feijão)',c:'defeito',cult:'feijao',cat:'gc-defeito',d:'Grão visivelmente fermentado na parte interna, com ou sem alteração no tegumento. <em>Defeito grave</em>.'},
+  {t:'Carunchado / Lagarta das Vagens',c:'defeito',cult:'feijao',cat:'gc-defeito',d:'Grão prejudicado por carunchos em qualquer fase evolutiva ou atacado por lagartas. <em>Defeito grave</em>.'},
+  {t:'Danificado por Percevejo (Feijão)',c:'defeito',cult:'feijao',cat:'gc-defeito',d:'Confirmado por <em>mancha escura ou esbranquiçada na camada interna</em> abaixo da película. Grão "alfinetado" sem dano interno = grão normal. Percentual <em>÷ 4</em> antes de somar aos leves. Conforme IN 48/2011.'},
+  {t:'Peck (Arroz)',c:'defeito',cult:'arroz',cat:'gc-defeito',d:'Minúsculas perfurações (alfinetadas) no grão de arroz. Conforme IN 6/2009 e IN 2/2012, <em>NÃO são consideradas defeitos</em>, mesmo quando ocorrem várias perfurações no mesmo grão.'},
+  {t:'Gessado (Arroz)',c:'defeito',cult:'arroz',cat:'gc-defeito',d:'Grão com coloração <em>totalmente opaca e branco-leitosa</em> semelhante ao gesso. Indica gelatinização incompleta do amido. Defeito no arroz polido.'},
+  {t:'Esverdeado (Trigo)',c:'defeito',cult:'trigo',cat:'gc-defeito',d:'Grão que não atingiu maturação completa. <em>NÃO é considerado defeito</em> para enquadramento em tipo no trigo (IN 38/2010). Apenas informativo.'},
+  {t:'Germinado (Trigo)',c:'defeito',cult:'trigo',cat:'gc-defeito',d:'Grão com germinação visível. <em>NÃO é considerado defeito</em> para enquadramento em tipo no trigo. Apenas informativo.'},
+  {t:'Giberelado (Trigo)',c:'defeito',cult:'trigo',cat:'gc-defeito',d:'Tegumento descolorido ou esbranquiçado por fungos de campo. <em>NÃO é defeito</em> conforme IN 38/2010.'},
+  {t:'Ponta Preta (Trigo)',c:'defeito',cult:'trigo',cat:'gc-defeito',d:'Coloração escura na extremidade do grão por fungos de campo. <em>NÃO é defeito</em> conforme IN 38/2010.'},
+  {t:'Amostra de trabalho',c:'processo',cult:'geral',cat:'gc-processo',d:'Porção da amostra usada para classificação. Soja: <em>mín. 125g</em>. Milho: <em>mín. 250g</em>. Feijão: <em>mín. 250g</em>. Arroz beneficiado: <em>mín. 100g</em>. Obtida por quarteamento.'},
+  {t:'MEI — Matérias Estranhas e Impurezas',c:'norma',cult:'geral',cat:'gc-norma',d:'Material que passa pela peneira de referência. Soja: peneira 3mm. Feijão: peneira 5mm circular. Fórmula: <em>% = (peso MEI ÷ peso amostra) × 100</em>. Amostra para MEI: 250g a 1kg.'},
+  {t:'Quarteamento',c:'processo',cult:'geral',cat:'gc-processo',d:'Método de redução de amostras dividindo em 4 partes, descartando 2 opostas. Garante <em>representatividade do lote</em>. Etapa obrigatória antes da classificação.'},
+  {t:'Peso Hectolitro',c:'qualidade',cult:'trigo',cat:'gc-qualidade',d:'Densidade aparente do trigo em kg/100L. <em>Principal indicador de qualidade</em> — quanto maior, melhor o rendimento em farinha. Tipo 1 ≥ 78 kg/hL.'},
+  {t:'Laudo de classificação',c:'processo',cult:'geral',cat:'gc-processo',d:'Documento técnico com resultados da análise. Deve conter defeitos, tipo final, assinatura e registro do <em>classificador credenciado pelo MAPA</em>.'},
+  {t:'Insetos vivos',c:'norma',cult:'geral',cat:'gc-norma',d:'Tolerância ZERO no feijão (desclassificação imediata). No milho: Fora de Tipo, exige tratamento e nova classificação. No trigo Grupo I: desclassificado. No arroz e soja destinados à alimentação humana: desclassificado.'},
+  {t:'Escala de gravidade',c:'norma',cult:'geral',cat:'gc-norma',d:'Quando um grão apresenta dois ou mais defeitos, prevalece o mais grave. Soja: Queimado>Ardido>Mofado>Fermentado>Esverdeado>Germinado>Danificado>Imaturo>Chocho>Amassado>Partido/Quebrado.'},
+];
+
+const FAQS=[
+  {q:'Qual a diferença entre defeito grave e defeito leve na soja?',r:'<strong>Defeitos graves</strong>: queimados, ardidos e mofados. <strong>Defeitos leves</strong>: fermentados, danificados, germinados, imaturos, chochos, esverdeados, amassados, partidos e quebrados.',cat:'soja'},
+  {q:'Como calcular o percentual de um defeito?',r:'Fórmula: <strong>% = (peso do defeito em g × 100) ÷ peso da amostra em g</strong>. Exemplo: 2g de defeito em amostra de 50g = 4%.',cat:'geral'},
+  {q:'Quando a soja é desclassificada?',r:'Graves >40% (outros usos), >12% (alim. humana), insetos vivos/mortos (alim. humana), odor estranho ou mau estado de conservação.',cat:'soja'},
+  {q:'Como funciona a regra do picado por inseto sugador na soja?',r:'Pesa os grãos picados, calcula o percentual normalmente e <strong>divide por 4</strong>. Esse resultado é somado aos demais danificados e depois ao total de avariados.',cat:'soja'},
+  {q:'O que é o Grupo I e Grupo II da soja?',r:'<strong>Grupo I</strong>: consumo in natura (Tipo 1 e 2). <strong>Grupo II</strong>: outros usos como esmagamento, com limite único chamado Padrão Básico.',cat:'soja'},
+  {q:'Inseto vivo no feijão — o que acontece?',r:'Tolerância <strong>ZERO</strong>. Qualquer inseto vivo implica em <strong>desclassificação imediata</strong>.',cat:'feijao'},
+  {q:'Como funciona o danificado por percevejo no feijão?',r:'Grão "alfinetado" sem dano interno = grão normal. Com dano: calcular o % e <strong>dividir por 4</strong>. Resultado entra nos defeitos leves (IN 48/2011).',cat:'feijao'},
+  {q:'O que é Peck no arroz?',r:'Minúsculas perfurações no grão. Conforme IN 6/2009, <strong>NÃO é defeito</strong>, mesmo múltiplas perfurações no mesmo grão.',cat:'arroz'},
+  {q:'Quantos tipos tem o arroz beneficiado polido?',r:'<strong>5 tipos</strong> (Tipo 1 ao 5), mais Fora de Tipo e Desclassificado. O app foi atualizado para refletir isso conforme IN 6/2009.',cat:'arroz'},
+  {q:'Esverdeados e germinados são defeitos no trigo?',r:'<strong>NÃO</strong>. Conforme IN 38/2010, esverdeados, germinados, giberelados e ponta preta <strong>não são considerados defeitos</strong> para enquadramento em tipo. São apenas informativos.',cat:'trigo'},
+  {q:'Quem pode emitir laudo oficial de classificação?',r:'Apenas profissionais <strong>credenciados pelo MAPA</strong>, conforme Lei nº 9.972/2000.',cat:'geral'},
+  {q:'O que é quarteamento?',r:'Método de reduzir a amostra dividindo em 4 partes e descartando 2 opostas. Garante que a amostra seja <strong>representativa do lote</strong>.',cat:'geral'},
+  {q:'Como funciona a taxa de secagem na calculadora?',r:'Faixas de umidade: até o limite (ex: 16%) = desconto normal. Acima do limite: excesso dessa faixa recebe a taxa de secagem adicional (ex: 2%) somada ao excesso.',cat:'geral'},
+  {q:'Inseto vivo no milho — o que acontece?',r:'O milho fica enquadrado como <strong>Fora de Tipo</strong>, devendo ser submetido a tratamento adequado e <strong>nova classificação</strong> antes de ser comercializado.',cat:'milho'},
+];
+
+const SYS=`Você é especialista em classificação de grãos, assistente do GrãoCerto v4.0 — LORD Serviços e Treinamentos, Nilson Andrade.
+SOJA IN11/2007+IN37/2007: GI T1: ard+que<=1%,que<=0.3%,mof<=0.5%,av<=8%,esv<=2%,pqa<=15%,imp<=1%. T2: ard+que<=2%,que<=1%,mof<=1.5%,av<=15%,esv<=4%,pqa<=30%,imp<=1%. GII PB: ard+que<=4%,mof<=6%,av<=30%,esv<=8%,pqa<=8%,imp<=1%. Desclass: graves>40%,>12%alim,insetos,odor. PICADOS: %÷4 antes somar. Mancha purpura e cafe NAO sao defeitos.
+MILHO IN60/2011: T1: ard<=1%,tot<=6%,qbr<=3%,imp<=1%,car<=2%. T2: ard<=2%,tot<=10%,qbr<=4%,imp<=1.5%,car<=3%. T3: ard<=3%,tot<=15%,qbr<=5%,imp<=2%,car<=4%. ForaTipo: ard>5%,tot>20%. Insetos vivos=ForaTipo.
+FEIJAO IN12/2008+IN48/2011: T1: mof+ard+ger<=0.5%,car<=0.1%,leves<=1.5%,imp<=1.5%,insmort<=2.5%. T2: <=1%,<=0.2%,<=3%,<=3%,<=6.5%. T3: <=2%,<=0.3%,<=6%,<=6%,<=16%. ForaTipo: <=4%,<=0.6%,<=12%,<=12%. Insetos vivos=ZERO desclassificado. Percevejo confirmado: %÷4, entra leves.
+ARROZ IN6/2009+IN2/2012: Benef polido 5 tipos. T1: MEI0.1%,mof+ard0.15%,pic1.75%,ges2%,raj1%,am0.5%,qbr7.5%. T2: 0.2%,0.3%,3%,4%,1.5%,1%,15%. T3: 0.3%,0.5%,4.5%,6%,2%,2%,25%. T4: 0.4%,1%,6%,8%,3%,3%,35%. T5: 0.5%,1.5%,8%,10%,4%,5%,45%. Peck NAO e defeito. Desclass: mof+ard>=5%,MEI>=3%.
+TRIGO IN38/2010: Grupo II T1: PH>=78,calor+mofo+ard<=0.5%,insetos<=0.5%,chocho+qbr<=1.5%,total<=2%,imp<=1%. T2: PH>=75,<=1%,<=1%,<=2.5%,<=3.5%,<=1.5%. T3: PH>=72,<=2%,<=2%,<=5%,<=7%,<=2%. Esverdeados,germinados,giberelados,ponta preta NAO sao defeitos. Desclass: GI graves>5%, GII graves>10%. Insetos vivos: GI=desclass, GII=ForaTipo.
+MODO:{MODO}. Cite sempre a IN. Nunca invente limites. Estudante=didatico+exemplos. Profissional=direto+tecnico.`;
+
+// ========== FUNÇÕES BASE ==========
+function startApp(){document.getElementById('onboard').classList.add('hidden');document.getElementById('produtoAmostra').value=ultimaCultura;updF();}
+function setTab(t){const ts=['consulta','imagem','amostra','calc','tabelas','glossario','faq','historico','planos','empresa','sobre'];document.querySelectorAll('.tab').forEach((el,i)=>el.classList.toggle('active',ts[i]===t));document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));document.getElementById('tab-'+t).classList.add('active');if(t==='empresa'){initEmpresa();}}
+function selC(el,n,nr){document.querySelectorAll('#tab-consulta .cc').forEach(c=>c.classList.remove('sel'));el.classList.add('sel');sc=n;sn=nr;renderQBtns();}
+function selIC(el,n){document.querySelectorAll('#tab-imagem .cc').forEach(c=>c.classList.remove('sel'));el.classList.add('sel');sic=n;}
+function setModo(m){modo=m;document.getElementById('modoEst').classList.toggle('active',m==='estudante');document.getElementById('modoPro').classList.toggle('active',m==='profissional');}
+function toggleDark(){dk=!dk;document.body.setAttribute('data-dark',dk?'1':'0');document.getElementById('darkBtn').textContent=dk?'☀️':'🌙';}
+function renderQBtns(){const c=document.getElementById('qbtns');c.innerHTML='';(QPS[sc]||[]).forEach(q=>{const b=document.createElement('div');b.className='qb';b.textContent=q;b.onclick=()=>qp(q);c.appendChild(b);});}
+function qp(t){document.getElementById('chatInput').value=t;sendMsg();}
+function ar(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,95)+'px';}
+function hk(e,fn){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();window[fn]();}}
+function prevImg(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{ib64=ev.target.result.split(',')[1];const p=document.getElementById('imgPrev');p.src=ev.target.result;p.style.display='block';};r.readAsDataURL(f);}
+function addMsg(a,h,t){const d=document.createElement('div');d.className='msg '+t;d.innerHTML=h;a.appendChild(d);a.scrollTop=a.scrollHeight;}
+function showT(a){const t=document.createElement('div');t.className='typing';t.id='t_'+a.id;t.innerHTML='<span></span><span></span><span></span>';a.appendChild(t);a.scrollTop=a.scrollHeight;}
+function killT(a){const t=document.getElementById('t_'+a.id);if(t)t.remove();}
+function fmt(x){return x.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>').replace(/\b(Tipo [12345]|Padrão Básico)\b/g,'<span class="tag tt">$1</span>').replace(/\b(Fora de Tipo|Fora do Padrão)\b/g,'<span class="tag tt">$1</span>').replace(/\b(Desclassificado)\b/g,'<span class="tag td">$1</span>').replace(/defeitos? graves?/gi,'<span class="tag tg">$&</span>').replace(/defeitos? leves?/gi,'<span class="tag tl">$&</span>');}
+async function ai(msgs){const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json', 'x-api-key':' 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', 'anthropic-version':'2023-06-01', 'anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,system:SYS.replace('{MODO}',modo),messages:msgs})});const d=await r.json();return d.content?.map(i=>i.text||'').join('')||'Erro.';}
+
+// ========== TOGGLE INSETO VIVO ==========
+function toggleInseto(cult){
+  insetoVivo[cult]=!insetoVivo[cult];
+  const el=document.getElementById('inseto-'+cult);
+  const chk=document.getElementById('inseto-chk-'+cult);
+  const lbl=document.getElementById('inseto-label-'+cult);
+  if(insetoVivo[cult]){
+    el.classList.remove('ok');chk.classList.add('checked');
+    const msgs={soja:'🚨 INSETOS VIVOS DETECTADOS — Soja desclassificada (alim. humana)',milho:'🚨 INSETOS VIVOS DETECTADOS — Milho: Fora de Tipo, exige tratamento',feijao:'🚨 INSETOS VIVOS DETECTADOS — Feijão DESCLASSIFICADO (tolerância ZERO)',arroz:'🚨 INSETOS VIVOS DETECTADOS — Arroz desclassificado (alim. humana)',trigo:'🚨 INSETOS VIVOS DETECTADOS — Trigo GI: desclassificado / GII: Fora de Tipo'};
+    lbl.textContent=msgs[cult];
+  }else{
+    el.classList.add('ok');chk.classList.remove('checked');
+    const msgs={soja:'🐛 Insetos vivos: Não detectado',milho:'🐛 Insetos vivos: Não detectado',feijao:'🐛 Insetos vivos: Não detectado — Tolerância ZERO',arroz:'🐛 Insetos vivos: Não detectado',trigo:'🐛 Insetos vivos: Não detectado'};
+    lbl.textContent=msgs[cult];
+  }
+}
+
+// ========== CÁLCULO AUTOMÁTICO MEI ==========
+function calcMEI(p){
+  const am=+document.getElementById(p+'_am_mei')?.value||0;
+  const mei=+document.getElementById(p+'_mei_g')?.value||0;
+  const pctEl=document.getElementById(p+'_mei_pct');
+  if(!pctEl)return;
+  if(am>0&&mei>=0){const pct=(mei/am*100);pctEl.textContent=pct.toFixed(2)+'%';pctEl.style.color=pct>1?'var(--red)':'var(--v2)';}
+  else pctEl.textContent='—';
+  // insetos mortos feijão
+  if(p==='f'){
+    const im=+document.getElementById('f_insetosmortos_g')?.value||0;
+    const imEl=document.getElementById('f_insetosmortos_pct');
+    if(imEl&&am>0){const ipct=(im/am*100);imEl.textContent=ipct.toFixed(2)+'%';imEl.style.color=ipct>0.6?'var(--red)':'var(--v2)';}
+  }
+}
+
+// ========== CÁLCULO AUTOMÁTICO DEFEITOS SOJA ==========
+function calcDefeitos(p){
+  if(p!=='s')return;
+  const am=+document.getElementById('s_am_def')?.value||0;
+  if(am<=0){document.getElementById('s_avariados_total').textContent='—';return;}
+  const g=id=>+document.getElementById(id)?.value||0;
+  const que=g('s_queimados_g'),ard=g('s_ardidos_g'),mof=g('s_mofados_g'),fer=g('s_fermentados_g'),ger=g('s_germinados_g'),dan=g('s_danificados_g'),pic=g('s_picados_g'),ima=g('s_imaturos_g'),esv=g('s_esverdeados_g'),pqa=g('s_pqa_g');
+  const picPct=(pic/am*100)/4;
+  const totAv=((que+ard+mof+fer+ger+dan+ima)/am*100)+picPct;
+  const esvPct=esv/am*100;const pqaPct=pqa/am*100;
+  const totEl=document.getElementById('s_avariados_total');
+  totEl.textContent=totAv.toFixed(1)+'% avariados';
+  totEl.style.color=totAv>30?'var(--red)':totAv>15?'var(--warn)':'var(--v2)';
+  const esvEl=document.getElementById('s_esv_pct');if(esvEl){esvEl.textContent=esvPct.toFixed(1)+'%';esvEl.style.color=esvPct>8?'var(--red)':esvPct>4?'var(--warn)':'var(--v2)';}
+  const pqaEl=document.getElementById('s_pqa_pct');if(pqaEl){pqaEl.textContent=pqaPct.toFixed(1)+'%';pqaEl.style.color=pqaPct>30?'var(--red)':pqaPct>15?'var(--warn)':'var(--v2)';}
+}
+
+// ========== CÁLCULO AUTOMÁTICO DEFEITOS FEIJÃO ==========
+function calcDefeitosF(){
+  const am=+document.getElementById('f_am_def')?.value||0;
+  if(am<=0){document.getElementById('f_total_def').textContent='—';return;}
+  const g=id=>+document.getElementById(id)?.value||0;
+  const mof=g('f_mofados_g'),ard=g('f_ardidos_g'),ger=g('f_germinados_g'),car=g('f_carunchados_g'),per=g('f_percevejo_g'),dan=g('f_danificados_g'),ama=g('f_amassados_g'),ima=g('f_imaturos_g'),qbr=g('f_quebrados_g');
+  const perPct=(per/am*100)/4;
+  const tot=((mof+ard+ger+car+dan+ama+ima+qbr)/am*100)+perPct;
+  const el=document.getElementById('f_total_def');
+  el.textContent=tot.toFixed(1)+'% total defeitos';
+  el.style.color=tot>12?'var(--red)':tot>8?'var(--warn)':'var(--v2)';
+}
+
+// ========== UPDATER CAMPOS ==========
+function updF(){
+  const v=document.getElementById('produtoAmostra').value;
+  ['soja','milho','feijao','arroz','trigo'].forEach(k=>{
+    const el=document.getElementById('fields-'+k);if(el)el.style.display=k===v?'block':'none';
+  });
+  document.getElementById('resultadoAmostra').style.display='none';
+  localStorage.setItem('gc_ultima_cultura',v);
+  ultimaCultura=v;
+}
+
+// ========== ANÁLISE DE AMOSTRA ==========
+function analisar(){
+  const prod=document.getElementById('produtoAmostra').value;
+  let tipo='',cor='var(--v2)',barras=[],alertas=[],reprovadoPor='',pctAlerta=0,limAlerta=0;
+
+  if(prod==='soja'){
+    if(insetoVivo.soja){tipo='⛔ DESCLASSIFICADO — Insetos vivos detectados';cor='var(--red)';alertas.push('Presença de insetos vivos — comercialização proibida para alimentação humana.');}
+    else{
+      const am=+document.getElementById('s_am_def').value||0;
+      if(am<=0){alert('Informe o peso da amostra limpa em gramas.');return;}
+      const g=id=>+document.getElementById(id)?.value||0;
+      const que=g('s_queimados_g'),ard=g('s_ardidos_g'),mof=g('s_mofados_g'),fer=g('s_fermentados_g'),ger=g('s_germinados_g'),dan=g('s_danificados_g'),pic=g('s_picados_g'),ima=g('s_imaturos_g'),esv=g('s_esverdeados_g'),pqa=g('s_pqa_g');
+      const queP=que/am*100,ardP=ard/am*100,mofP=mof/am*100,ferP=fer/am*100,gerP=ger/am*100,danP=dan/am*100,picP=(pic/am*100)/4,imaP=ima/am*100,esvP=esv/am*100,pqaP=pqa/am*100;
+      const tG=queP+ardP+mofP,tAv=queP+ardP+mofP+ferP+gerP+danP+picP+imaP;
+      const impPct=+document.getElementById('s_mei_pct')?.textContent?.replace('%','')||0;
+      if(tG>40){tipo='⛔ Desclassificado';cor='var(--red)';alertas.push('Defeitos graves >40% — comercialização proibida.');reprovadoPor='Defeitos graves ('+tG.toFixed(1)+'% > 40%)';}
+      else if(tG>12&&tG<=40){tipo='⚠️ Desclassificado (alimentação humana)';cor='var(--red)';alertas.push('Defeitos graves >12% — proibido para alimentação humana.');reprovadoPor='Defeitos graves ('+tG.toFixed(1)+'% > 12%)';}
+      else if(queP+ardP<=1&&queP<=0.3&&mofP<=0.5&&tAv<=8&&esvP<=2&&pqaP<=15&&impPct<=1){tipo='✅ Tipo 1 — Grupo I';}
+      else if(queP+ardP<=2&&queP<=1&&mofP<=1.5&&tAv<=15&&esvP<=4&&pqaP<=30&&impPct<=1){tipo='✅ Tipo 2 — Grupo I';}
+      else if(queP+ardP<=4&&mofP<=6&&tAv<=30&&esvP<=8&&pqaP<=8&&impPct<=1){tipo='⚠️ Padrão Básico — Grupo II';}
+      else{tipo='🚫 Fora do Padrão Básico';cor='var(--warn)';}
+      if(tAv>25&&tAv<=30)alertas.push('⚠️ Avariados em '+tAv.toFixed(1)+'% — próximo do limite de 30%.');
+      if(tG>10&&tG<=12)alertas.push('⚠️ Defeitos graves em '+tG.toFixed(1)+'% — próximo do limite de desclassificação (12%).');
+      if(!reprovadoPor&&tipo.includes('Fora')){if(tAv>30)reprovadoPor='Total Avariados ('+tAv.toFixed(1)+'% > 30%)';else if(queP+ardP>4)reprovadoPor='Ardidos+Queimados ('+((queP+ardP).toFixed(1))+'% > 4%)';else if(mofP>6)reprovadoPor='Mofados ('+mofP.toFixed(1)+'% > 6%)';else if(esvP>8)reprovadoPor='Esverdeados ('+esvP.toFixed(1)+'% > 8%)';else if(pqaP>8)reprovadoPor='PQA ('+pqaP.toFixed(1)+'% > 8%)';}
+      barras=[{l:'Ardidos+Queimados',v:queP+ardP,max:4,grave:true},{l:'Mofados',v:mofP,max:6,grave:true},{l:'Total Avariados',v:tAv,max:30},{l:'Esverdeados (individual)',v:esvP,max:8},{l:'PQA (individual)',v:pqaP,max:8}];
+    }
+  }
+  else if(prod==='milho'){
+    if(insetoVivo.milho){tipo='🚫 Fora de Tipo — Insetos vivos detectados';cor='var(--warn)';alertas.push('Milho com insetos vivos = Fora de Tipo. Exige tratamento e nova classificação.');}
+    else{
+      const g=id=>+document.getElementById(id)?.value||0;
+      const ard=g('m_ardidos'),mof=g('m_mofados'),fer=g('m_fermentados'),ger=g('m_germinados'),ges=g('m_gessados'),cho=g('m_chochos'),car=g('m_carunchados'),qbr=g('m_quebrados');
+      const tAv=ard+mof+fer+ger+ges+cho;
+      if(ard>5||tAv>20||car>8){tipo='⛔ Fora de Tipo / Desclassificado';cor='var(--red)';reprovadoPor=ard>5?'Ardidos ('+ard+'% > 5%)':tAv>20?'Total Avariados ('+tAv+'% > 20%)':'Carunchados ('+car+'% > 8%)';}
+      else if(ard<=1&&tAv<=6&&qbr<=3&&car<=2)tipo='✅ Tipo 1';
+      else if(ard<=2&&tAv<=10&&qbr<=4&&car<=3)tipo='✅ Tipo 2';
+      else if(ard<=3&&tAv<=15&&qbr<=5&&car<=4){tipo='⚠️ Tipo 3';}
+      else{tipo='🚫 Fora de Tipo';cor='var(--warn)';if(!reprovadoPor){if(ard>3)reprovadoPor='Ardidos ('+ard+'% > 3%)';else if(tAv>15)reprovadoPor='Total Avariados ('+tAv+'% > 15%)';else if(qbr>5)reprovadoPor='Quebrados ('+qbr+'% > 5%)';else if(car>4)reprovadoPor='Carunchados ('+car+'% > 4%)';}}
+      if(car>0)alertas.push('Carunchados detectados — verificar pragas de armazenamento.');
+      if(tAv>13&&tAv<=15)alertas.push('⚠️ Total avariados em '+tAv+'% — próximo do limite de desclassificação.');
+      barras=[{l:'Ardidos',v:ard,max:3,grave:true},{l:'Mofados',v:mof,max:3,grave:true},{l:'Total Avariados',v:tAv,max:15},{l:'Carunchados',v:car,max:4},{l:'Quebrados',v:qbr,max:5}];
+    }
+  }
+  else if(prod==='feijao'){
+    if(insetoVivo.feijao){tipo='⛔ DESCLASSIFICADO — Insetos vivos (tolerância ZERO)';cor='var(--red)';alertas.push('Presença de insetos vivos no feijão — desclassificação imediata.');}
+    else{
+      const am=+document.getElementById('f_am_def').value||0;
+      if(am<=0){alert('Informe o peso da amostra limpa em gramas.');return;}
+      const g=id=>+document.getElementById(id)?.value||0;
+      const mof=g('f_mofados_g'),ard=g('f_ardidos_g'),ger=g('f_germinados_g'),car=g('f_carunchados_g'),per=g('f_percevejo_g'),dan=g('f_danificados_g'),ama=g('f_amassados_g'),ima=g('f_imaturos_g'),qbr=g('f_quebrados_g');
+      const mofP=mof/am*100,ardP=ard/am*100,gerP=ger/am*100,carP=car/am*100,perP=(per/am*100)/4,danP=dan/am*100,amaP=ama/am*100,imaP=ima/am*100,qbrP=qbr/am*100;
+      const tGraves=mofP+ardP+gerP;const tLeves=perP+danP+amaP+imaP+qbrP;const tot=tGraves+carP+tLeves;
+      const impPct=parseFloat(document.getElementById('f_mei_pct')?.textContent)||0;
+      const imPct=parseFloat(document.getElementById('f_insetosmortos_pct')?.textContent)||0;
+      if(imPct>0.6){tipo='⛔ Desclassificado — Insetos mortos >0,6%';cor='var(--red)';alertas.push('Insetos mortos acima de 0,6% — desclassificado.');}
+      else if(tGraves>4||carP>0.6||tot>12){tipo='⛔ Desclassificado';cor='var(--red)';reprovadoPor=tGraves>4?'Graves ('+tGraves.toFixed(1)+'% > 4%)':carP>0.6?'Carunchados ('+carP.toFixed(1)+'% > 0,6%)':'Total ('+tot.toFixed(1)+'% > 12%)';}
+      else if(tGraves<=0.5&&carP<=0.1&&tLeves<=1.5&&impPct<=1.5)tipo='✅ Tipo 1';
+      else if(tGraves<=1&&carP<=0.2&&tLeves<=3&&impPct<=3)tipo='✅ Tipo 2';
+      else if(tGraves<=2&&carP<=0.3&&tLeves<=6&&impPct<=6)tipo='⚠️ Tipo 3';
+      else{tipo='🚫 Fora de Tipo';cor='var(--warn)';if(!reprovadoPor){if(tGraves>2)reprovadoPor='Graves ('+tGraves.toFixed(1)+'% > 2%)';else if(carP>0.3)reprovadoPor='Carunchados ('+carP.toFixed(1)+'% > 0,3%)';else if(tLeves>6)reprovadoPor='Leves ('+tLeves.toFixed(1)+'% > 6%)';}}
+      if(tot>10&&tot<=12)alertas.push('⚠️ Total de defeitos em '+tot.toFixed(1)+'% — próximo do limite de desclassificação.');
+      barras=[{l:'Graves: Mofados+Ardidos+Germinados',v:tGraves,max:2,grave:true},{l:'Carunchados+Lagartas',v:carP,max:0.3,grave:true},{l:'Total Leves',v:tLeves,max:6},{l:'Total Defeitos',v:tot,max:12}];
+    }
+  }
+  else if(prod==='arroz'){
+    if(insetoVivo.arroz){tipo='⛔ Desclassificado — Insetos vivos (alimentação humana)';cor='var(--red)';alertas.push('Insetos vivos no arroz — desclassificado para alimentação humana.');}
+    else{
+      const sub=document.getElementById('a_subtipo').value;
+      const g=id=>+document.getElementById(id)?.value||0;
+      const qbr=g('a_quebrados'),ges=g('a_gessados'),mofard=g('a_mofardidos'),man=g('a_manchados'),raj=g('a_rajados'),ama=g('a_amarelos'),imp=g('a_impurezas');
+      if(mofard>=5){tipo='⛔ Desclassificado — Mof+Ard ≥5%';cor='var(--red)';alertas.push('Mofados+Ardidos ≥5% — desclassificado para alimentação humana.');}
+      else if(imp>=3){tipo='⛔ Desclassificado — MEI ≥3%';cor='var(--red)';alertas.push('Impurezas ≥3% — desclassificado para alimentação humana.');}
+      else if(sub==='beneficiado'){
+        if(mofard<=0.15&&man<=1.75&&ges<=2&&raj<=1&&ama<=0.5&&qbr<=7.5&&imp<=0.1)tipo='✅ Tipo 1 — Beneficiado Polido';
+        else if(mofard<=0.30&&man<=3&&ges<=4&&raj<=1.5&&ama<=1&&qbr<=15&&imp<=0.2)tipo='✅ Tipo 2 — Beneficiado Polido';
+        else if(mofard<=0.50&&man<=4.5&&ges<=6&&raj<=2&&ama<=2&&qbr<=25&&imp<=0.3)tipo='⚠️ Tipo 3 — Beneficiado Polido';
+        else if(mofard<=1&&man<=6&&ges<=8&&raj<=3&&ama<=3&&qbr<=35&&imp<=0.4)tipo='⚠️ Tipo 4 — Beneficiado Polido';
+        else if(mofard<=1.5&&man<=8&&ges<=10&&raj<=4&&ama<=5&&qbr<=45&&imp<=0.5)tipo='⚠️ Tipo 5 — Beneficiado Polido';
+        else{tipo='🚫 Fora de Tipo';cor='var(--warn)';}
+      }else if(sub==='parboilizado'){
+        if(mofard<=0.6&&qbr<=4.5&&imp<=0.15)tipo='✅ Tipo 1-3 — Parboilizado Polido';
+        else if(mofard<=1&&qbr<=15&&imp<=0.25)tipo='⚠️ Tipo 4-5 — Parboilizado Polido';
+        else{tipo='🚫 Fora de Tipo — Parboilizado';cor='var(--warn)';}
+      }else{
+        tipo=qbr<=2&&mofard<=0.5&&imp<=1?'✅ Tipo 1-2 — Em Casca':'⚠️ Tipo 3-5 — Em Casca';
+      }
+      if(mofard>4&&mofard<5)alertas.push('⚠️ Mofados+Ardidos em '+mofard+'% — próximo do limite de desclassificação (5%).');
+      barras=[{l:'Mofados+Ardidos',v:mofard,max:0.5,grave:true},{l:'Picados/Manchados',v:man,max:4.5},{l:'Gessados+Verdes',v:ges,max:6},{l:'Rajados',v:raj,max:2},{l:'Amarelos',v:ama,max:2},{l:'Quebrados+Quirera',v:qbr,max:25},{l:'Impurezas',v:imp,max:0.3}];
+    }
+  }
+  else if(prod==='trigo'){
+    if(insetoVivo.trigo){tipo='⛔/🚫 Insetos vivos — GI: Desclassificado / GII: Fora de Tipo';cor='var(--red)';alertas.push('Grupo I: desclassificado. Grupo II: Fora de Tipo, exige tratamento.');}
+    else{
+      const g=id=>+document.getElementById(id)?.value||0;
+      const ard=g('t_ardidos'),mof=g('t_mofados'),cal=g('t_calor'),ins=g('t_insetos_d'),cho=g('t_chochos'),ph=g('t_ph'),imp=g('t_impurezas');
+      const tGraves=cal+mof+ard,tDef=tGraves+ins+cho;
+      if(tGraves>10){tipo='⛔ Desclassificado — Graves >10% (GII)';cor='var(--red)';alertas.push('Defeitos graves >10% no Grupo II — desclassificado.');}
+      else if(tGraves>5&&tGraves<=10){tipo='⛔ Desclassificado (Grupo I) — Graves >5%';cor='var(--red)';alertas.push('Defeitos graves >5% no Grupo I — desclassificado.');}
+      else if((ph>=78||ph===0)&&tGraves<=0.5&&ins<=0.5&&cho<=1.5&&tDef<=2&&imp<=1)tipo='✅ Tipo 1';
+      else if(ph>=75&&tGraves<=1&&ins<=1&&cho<=2.5&&tDef<=3.5&&imp<=1.5)tipo='✅ Tipo 2';
+      else if(ph>=72&&tGraves<=2&&ins<=2&&cho<=5&&tDef<=7&&imp<=2)tipo='⚠️ Tipo 3';
+      else{tipo='🚫 Fora de Tipo';cor='var(--warn)';if(!reprovadoPor){if(ph>0&&ph<72)reprovadoPor='Peso Hectolitro ('+ph+' < 72 kg/hL)';else if(tGraves>2)reprovadoPor='Graves ('+tGraves.toFixed(1)+'% > 2%)';else if(tDef>7)reprovadoPor='Total Defeitos ('+tDef.toFixed(1)+'% > 7%)';}}
+      if(ph>0&&ph<75)alertas.push('⚠️ Peso hectolitro baixo ('+ph+') — indica qualidade inferior de moagem.');
+      if(tGraves>4&&tGraves<=5)alertas.push('⚠️ Graves em '+tGraves.toFixed(1)+'% — próximo do limite (5% GI, 10% GII).');
+      barras=[{l:'Peso Hectolitro',v:ph,max:78,inv:true},{l:'Calor+Mofo+Ardidos',v:tGraves,max:2,grave:true},{l:'Dan. por Insetos',v:ins,max:2},{l:'Chochos+Quebrados',v:cho,max:5},{l:'Total Defeitos',v:tDef,max:7},{l:'Impurezas',v:imp,max:2}];
+    }
+  }
+
+  const sel=document.getElementById('produtoAmostra');
+  const norma=sel.options[sel.selectedIndex].text;
+  const el=document.getElementById('resultadoAmostra');el.style.display='block';
+  const bH=barras.map(b=>{
+    const inv=b.inv;
+    const pct=inv?Math.min((b.max>0?(b.max-b.v)/b.max*100:0),100):Math.min((b.v/Math.max(b.max*1.5,.01))*100,100);
+    const cls=b.v===0?'ok':inv?(b.v>=b.max?'ok':b.v>=b.max*0.95?'warn':'bad'):(b.v<=b.max?'ok':b.v<=b.max*1.15?'warn':'bad');
+    const reprovLabel=!inv&&b.v>b.max?' rbl-reprovado':'';
+    return `<div class="rbar-item"><div class="rbar-label"><span class="${reprovLabel}">${b.l}${b.grave?' ⚠️':''}</span><span style="font-weight:600">${b.v.toFixed(1)}${b.inv?' kg/hL':' %'} <span style="font-weight:400;opacity:.6">/ ${b.inv?'mín':'lim'}. ${b.max}${b.inv?' kg/hL':'%'}</span></span></div><div class="rbar-track"><div class="rbar-fill ${cls}" style="width:${Math.min(pct,100).toFixed(1)}%"></div></div></div>`;
+  }).join('');
+  const aH=alertas.map(a=>`<div class="r-alerta-desc">⚠️ ${a}</div>`).join('');
+  const repBadge=reprovadoPor?`<div class="r-reprovado-badge">🔴 Reprovado por: ${reprovadoPor}</div>`:'';
+  let rt=`GrãoCerto v4.0 — LORD Serviços e Treinamentos\nProduto: ${norma}\nResultado: ${tipo}\n`;barras.forEach(b=>{rt+=`${b.l}: ${b.v.toFixed(1)}${b.inv?' kg/hL':'%'} (${b.inv?'mín':'lim'}. ${b.max}${b.inv?' kg/hL':'%'})\n`;});
+
+  el.innerHTML=`
+    <div style="font-size:9px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--c3)">RESULTADO — GRÃOCERTO v4.0</div>
+    <div class="rtipo" style="color:${cor}">${tipo}</div>
+    ${repBadge}
+    <div style="margin:7px 0">${bH}</div>
+    ${aH}
+    <div class="aviso" style="background:var(--bg);border-color:var(--b2);color:var(--c3);margin-top:6px"><strong>Base:</strong> ${norma}<br>ℹ️ LORD Serviços e Treinamentos • Nilson Andrade</div>
+    <input class="obs-input" id="obsInput" placeholder="Observação (opcional): lote, produtor, placa..." maxlength="120">
+    <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:2px">
+      <button class="btn-copy" id="copyBtn" onclick="cpR(\`${rt.replace(/`/g,"'")}\`)">📋 Copiar resultado</button>
+      <button class="btn-laudo" onclick="gerarLaudo('${tipo.replace(/'/g,"\\'")}','${norma.replace(/'/g,"\\'")}')">📄 Gerar laudo</button>
+    </div>`;
+  salvarHist('amostra',norma.split('—')[0].trim(),'Análise de amostra — '+norma,tipo);
+}
+
+function cpR(txt){const obs=document.getElementById('obsInput')?.value;const full=obs?txt+'\nObs: '+obs:txt;navigator.clipboard.writeText(full).then(()=>{const b=document.getElementById('copyBtn');b.textContent='✅ Copiado!';setTimeout(()=>{b.innerHTML='📋 Copiar resultado';},2000);});}
+
+function gerarLaudo(tipo,norma){
+  const obs=document.getElementById('obsInput')?.value||'';
+  const now=new Date();const data=now.toLocaleDateString('pt-BR');const hora=now.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  const laudo=`LAUDO DE CLASSIFICAÇÃO (ORIENTATIVO)\n${'='.repeat(40)}\nData: ${data} ${hora}\nProduto: ${norma}\nResultado: ${tipo}\n${obs?'Observação: '+obs+'\n':''}\n${'─'.repeat(40)}\nClassificador: Nilson Andrade\nCred. MAPA — LORD Serviços e Treinamentos\nWhatsApp: (66) 99692-4191\n${'─'.repeat(40)}\nℹ️ Análise orientativa — não substitui laudo oficial emitido por classificador credenciado.`;
+  navigator.clipboard.writeText(laudo).then(()=>{alert('Laudo copiado para a área de transferência!');});
+}
+
+// ========== CALCULADORA ==========
+function calcDesconto(){
+  const peso=+document.getElementById('calc_peso').value||0,preco=+document.getElementById('calc_preco').value||0;
+  const imp=+document.getElementById('calc_imp').value||0,impbase=+document.getElementById('calc_impbase').value||1;
+  const umid=+document.getElementById('calc_umidade').value||0,umbase=+document.getElementById('calc_umbase').value||14;
+  const limsec=+document.getElementById('calc_limsec').value||16,txsec=+document.getElementById('calc_txsec').value||2;
+  const def=+document.getElementById('calc_defeitos').value||0,defbase=+document.getElementById('calc_defbase').value||2;
+  if(!peso||!preco){alert('Informe o peso bruto e o preço por saca.');return;}
+  const sacas=peso/60,valorB=sacas*preco;
+  // Desconto impurezas: PDI = PLI × (imp-tol)/(100-tol)
+  let kgI=0,dI=0;
+  if(imp>impbase){kgI=peso*(imp-impbase)/(100-impbase);dI=(kgI/60)*preco;}
+  // Desconto umidade com taxa de secagem por faixas
+  let kgU=0,dU=0,secInfoHTML='',faixa1=0,faixa2=0,dSecagem=0;
+  const pLI=peso-kgI;
+  if(umid>umbase){
+    const excTotal=umid-umbase;
+    if(umid<=limsec){
+      // Só faixa 1 - desconto normal
+      faixa1=excTotal;
+      kgU=pLI*(faixa1/(100-umbase));
+      dU=(kgU/60)*preco;
+    }else{
+      // Faixa 1: umbase até limsec = desconto normal
+      faixa1=limsec-umbase;
+      // Faixa 2: acima do limsec = excesso + taxa de secagem
+      faixa2=umid-limsec;
+      const excFaixa1=faixa1;
+      const excFaixa2=faixa2+txsec; // excesso faixa 2 + taxa
+      kgU=pLI*((excFaixa1+excFaixa2)/(100-umbase));
+      dU=(kgU/60)*preco;
+      dSecagem=(pLI*(txsec/(100-umbase))/60)*preco;
+      secInfoHTML=`<div class="calc-secagem-info">📊 Taxa de secagem aplicada: ${faixa1.toFixed(1)}pp normal + ${faixa2.toFixed(1)}pp c/ taxa ${txsec}% = desconto total ${(excFaixa1+excFaixa2).toFixed(1)}pp</div>`;
+    }
+  }
+  // Desconto defeitos: PDD = peso limpo × (def-tol)/(100-tol)
+  const pLiqAnteDef=pLI-kgU;
+  let kgD=0,dD=0;
+  if(def>defbase){kgD=pLiqAnteDef*(def-defbase)/(100-defbase);dD=(kgD/60)*preco;}
+  const tD=dI+dU+dD,pL=peso-kgI-kgU-kgD,vL=valorB-tD;
+  const el=document.getElementById('calc_result');el.style.display='block';
+  el.innerHTML=`
+    <div class="calc-result-row"><span class="calc-result-label">Peso bruto</span><span class="calc-result-val">${peso.toLocaleString('pt-BR')} kg</span></div>
+    <div class="calc-result-row"><span class="calc-result-label">Sacas brutas (60kg)</span><span class="calc-result-val">${sacas.toFixed(2)}</span></div>
+    <div class="calc-result-row"><span class="calc-result-label">Valor bruto</span><span class="calc-result-val">R$ ${valorB.toLocaleString('pt-BR',{minimumFractionDigits:2})}</span></div>
+    ${dI>0?`<div class="calc-result-row"><span class="calc-result-label desc-item">(-) Impurezas (${(imp-impbase).toFixed(1)}pp excesso)</span><span class="calc-result-val desc-item">- R$ ${dI.toLocaleString('pt-BR',{minimumFractionDigits:2})}</span></div>`:''}
+    ${dU>0?`<div class="calc-result-row"><span class="calc-result-label desc-item">(-) Umidade (${(umid-umbase).toFixed(1)}pp total${dSecagem>0?' c/ taxa':' normal'})</span><span class="calc-result-val desc-item">- R$ ${dU.toLocaleString('pt-BR',{minimumFractionDigits:2})}</span></div>`:''}
+    ${dD>0?`<div class="calc-result-row"><span class="calc-result-label desc-item">(-) Defeitos (${(def-defbase).toFixed(1)}pp excesso)</span><span class="calc-result-val desc-item">- R$ ${dD.toLocaleString('pt-BR',{minimumFractionDigits:2})}</span></div>`:''}
+    ${secInfoHTML}
+    <div class="calc-result-row"><span class="calc-result-label">Peso líquido estimado</span><span class="calc-result-val">${pL.toFixed(0)} kg (${(pL/60).toFixed(2)} sacas)</span></div>
+    <div class="calc-result-row"><span>💰 Valor líquido estimado</span><span>R$ ${vL.toLocaleString('pt-BR',{minimumFractionDigits:2})}</span></div>`;
+  salvarHist('desconto','Calculadora',`Peso ${peso}kg | Umidade ${umid}% | Imp ${imp}% | Def ${def}%`,`Valor líquido: R$ ${vL.toLocaleString('pt-BR',{minimumFractionDigits:2})}`);
+}
+
+// ========== TABELAS ==========
+function setRefTab(t){const ts=['soja','milho','feijao','arroz','trigo','defeitos'];document.querySelectorAll('.ref-tab').forEach((b,i)=>b.classList.toggle('active',ts[i]===t));document.querySelectorAll('.ref-content').forEach(c=>c.classList.remove('active'));document.getElementById('ref-'+t).classList.add('active');}
+
+// ========== GLOSSÁRIO ==========
+let glossCatAtiva='todos';
+function renderGloss(lista){
+  const el=document.getElementById('glossLista');
+  if(!lista.length){el.innerHTML='<div style="text-align:center;padding:2rem;color:var(--c3)">Nenhum termo encontrado.</div>';return;}
+  el.innerHTML=lista.map(g=>`<div class="gloss-item" onclick="this.classList.toggle('open')">
+    <div class="gloss-header"><span class="gloss-termo">${g.t}</span><div style="display:flex;align-items:center;gap:6px"><span class="gloss-cat ${g.cat}">${g.c}</span><span class="gloss-arrow">▶</span></div></div>
+    <div class="gloss-def">${g.d}</div>
+  </div>`).join('');
+}
+function filtrarGloss(q){
+  let lista=glossCatAtiva==='todos'?GLOSS:GLOSS.filter(g=>g.cult===glossCatAtiva);
+  if(q)lista=lista.filter(g=>g.t.toLowerCase().includes(q.toLowerCase())||g.d.replace(/<[^>]*>/g,'').toLowerCase().includes(q.toLowerCase()));
+  renderGloss(lista);
+}
+function filtrarGlossCat(btn,cat){
+  document.querySelectorAll('.gloss-filter-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');
+  glossCatAtiva=cat;filtrarGloss(document.getElementById('glossSearch').value);
+}
+
+// ========== FAQ ==========
+function renderFaq(cat){
+  const el=document.getElementById('faqLista');
+  const lista=cat==='todos'?FAQS:FAQS.filter(f=>f.cat===cat);
+  el.innerHTML=lista.map(f=>`<div class="faq-item" onclick="this.classList.toggle('open')">
+    <div class="faq-header"><span class="faq-q">${f.q}</span><span class="faq-arrow">▶</span></div>
+    <div class="faq-resp">${f.r}</div>
+  </div>`).join('');
+}
+function filtrarFaq(btn,cat){document.querySelectorAll('.faq-cat-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');renderFaq(cat);}
+
+// ========== HISTÓRICO ==========
+function salvarHist(tipo,cultura,pergunta,resposta){
+  const now=new Date();const hora=now.getHours().toString().padStart(2,'0')+':'+now.getMinutes().toString().padStart(2,'0');
+  hist.unshift({tipo,cultura,pergunta,resposta,hora});if(hist.length>30)hist.pop();renderHist();
+}
+function renderHist(){
+  const el=document.getElementById('historicoLista');
+  let lista=histFiltro==='todos'?hist:hist.filter(h=>h.tipo===histFiltro);
+  if(!lista.length){el.innerHTML='<div class="hist-empty">Nenhuma análise encontrada.</div>';return;}
+  const icons={consulta:'💬',amostra:'🧪',imagem:'📷',desconto:'🧮'};
+  el.innerHTML=lista.map(h=>`<div class="hist-item"><div class="hist-header"><span class="hist-cultura">${icons[h.tipo]||'📋'} ${h.cultura}</span><span class="hist-time">${h.hora}</span></div><div class="hist-tipo" style="color:${h.tipo==='amostra'?'var(--v2)':h.tipo==='desconto'?'var(--ou)':'var(--c2)'}">${(h.tipo==='amostra'||h.tipo==='desconto')?h.resposta.substring(0,55):'Consulta técnica'}</div><div class="hist-preview">${h.pergunta.substring(0,65)}${h.pergunta.length>65?'...':''}</div></div>`).join('');
+}
+function filtrarHist(btn,cat){document.querySelectorAll('.hist-filter-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');histFiltro=cat;renderHist();}
+function limparHistorico(){hist=[];renderHist();}
+
+// ========== IA ==========
+async function sendMsg(){
+  const inp=document.getElementById('chatInput');const text=inp.value.trim();if(!text||ld)return;
+  if(fc<=0){document.getElementById('upModal').classList.add('open');return;}
+  ld=true;fc--;document.getElementById('counter').textContent=fc;document.getElementById('sendBtn').disabled=true;
+  const a=document.getElementById('chatArea');addMsg(a,text,'user');inp.value='';inp.style.height='auto';showT(a);
+  try{const ans=await ai([{role:'user',content:`Grão: ${sc} (${sn})\nModo: ${modo}\n\n${text}`}]);killT(a);addMsg(a,fmt(ans),'bot');salvarHist('consulta',sc,text,ans);}
+  catch{killT(a);addMsg(a,'Erro ao conectar. Verifique a chave de API.','bot');}
+  ld=false;document.getElementById('sendBtn').disabled=false;
+}
+async function sendImgMsg(){
+  const inp=document.getElementById('imgInput');const text=inp.value.trim()||'Analise esta imagem e identifique os defeitos visíveis.';
+  const a=document.getElementById('imgChatArea');const btn=document.getElementById('imgSendBtn');
+  if(ifc<=0){document.getElementById('upModal').classList.add('open');return;}
+  if(ld)return;ld=true;ifc--;document.getElementById('imgCounter').textContent=ifc;btn.disabled=true;
+  addMsg(a,text,'user');inp.value='';showT(a);
+  try{
+    let msgs=ib64?[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:ib64}},{type:'text',text:`Grão: ${sic}\n${text}\nDefeito provável, características, grave/leve, confiança, recomendação.`}]}]:[{role:'user',content:`Grão: ${sic}\nNenhuma imagem enviada. Informe ao usuário.`}];
+    const ans=await ai(msgs);killT(a);addMsg(a,fmt(ans),'bot');salvarHist('imagem',sic,`[Foto] ${text}`,ans);ib64=null;document.getElementById('imgPrev').style.display='none';
+  }catch{killT(a);addMsg(a,'Erro ao analisar.','bot');}
+  ld=false;btn.disabled=false;
+}
+
+// ========== UTILITÁRIOS ==========
+function cm(){document.getElementById('upModal').classList.remove('open');}
+function cw(){window.open('https://wa.me/5566996924191?text=Olá! Tenho interesse no GrãoCerto — plano Empresa.','_blank');}
+
+
+
+// ========== BLOCO 2 — MELHORIAS ==========
+
+// Atualizar barra de progresso de consultas
+function updQuota(){
+  const fill=document.getElementById('quotaFill');
+  if(!fill)return;
+  const pct=(fc/10)*100;
+  fill.style.width=pct+'%';
+  fill.className='quota-fill'+(pct<=30?' bad':pct<=60?' warn':'');
+}
+
+// Limpar campos por cultura
+function limparCampos(cult){
+  const ids={
+    soja:['s_am_mei','s_mei_g','s_umidade','s_am_def','s_queimados_g','s_ardidos_g','s_mofados_g','s_fermentados_g','s_germinados_g','s_danificados_g','s_picados_g','s_imaturos_g','s_esverdeados_g','s_pqa_g'],
+    milho:['m_am_mei','m_mei_g','m_umidade','m_ardidos','m_mofados','m_fermentados','m_germinados','m_gessados','m_chochos','m_carunchados','m_quebrados'],
+    feijao:['f_am_mei','f_mei_g','f_insetosmortos_g','f_umidade','f_am_def','f_mofados_g','f_ardidos_g','f_germinados_g','f_carunchados_g','f_percevejo_g','f_danificados_g','f_amassados_g','f_imaturos_g','f_quebrados_g'],
+    arroz:['a_quebrados','a_gessados','a_mofardidos','a_manchados','a_rajados','a_amarelos','a_impurezas'],
+    trigo:['t_ardidos','t_mofados','t_calor','t_insetos_d','t_chochos','t_ph','t_impurezas','t_germinados','t_esverdeados']
+  };
+  (ids[cult]||[]).forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  // Reset inseto
+  if(insetoVivo[cult]){toggleInseto(cult);}
+  // Reset displays
+  ['s_mei_pct','s_avariados_total','s_esv_pct','s_pqa_pct','m_mei_pct','f_mei_pct','f_insetosmortos_pct','f_total_def'].forEach(id=>{const el=document.getElementById(id);if(el){el.textContent='—';el.style.color='var(--v2)';}});
+  document.getElementById('resultadoAmostra').style.display='none';
+}
+
+// Atualizar descrição do modo
+const modoDescs={
+  estudante:'Modo estudante: respostas didáticas com exemplos práticos',
+  profissional:'Modo profissional: respostas diretas e técnicas sem explicações extras'
+};
+
+// Override setModo para incluir desc
+const _setModo=setModo;
+// Redefine setModo
+window.setModo=function(m){
+  modo=m;
+  document.getElementById('modoEst').classList.toggle('active',m==='estudante');
+  document.getElementById('modoPro').classList.toggle('active',m==='profissional');
+  const desc=document.getElementById('modoDesc');
+  if(desc)desc.textContent=modoDescs[m]||'';
+};
+
+// Override sendMsg para atualizar quota
+const _origSendMsg=sendMsg;
+window.sendMsg=async function(){
+  await _origSendMsg();
+  updQuota();
+};
+
+// Override calcDesconto para mostrar resumo
+const _origCalc=calcDesconto;
+window.calcDesconto=function(){
+  _origCalc();
+  // Extrair valores para resumo visual
+  setTimeout(()=>{
+    const resumo=document.getElementById('calc_resumo');
+    if(!resumo)return;
+    const peso=+document.getElementById('calc_peso').value||0;
+    const preco=+document.getElementById('calc_preco').value||0;
+    if(!peso||!preco){resumo.style.display='none';return;}
+    // Recalcular resumo
+    const imp=+document.getElementById('calc_imp').value||0,impbase=+document.getElementById('calc_impbase').value||1;
+    const umid=+document.getElementById('calc_umidade').value||0,umbase=+document.getElementById('calc_umbase').value||14;
+    const limsec=+document.getElementById('calc_limsec').value||16,txsec=+document.getElementById('calc_txsec').value||2;
+    const def=+document.getElementById('calc_defeitos').value||0,defbase=+document.getElementById('calc_defbase').value||2;
+    const sacas=peso/60,valorB=sacas*preco;
+    let kgI=0;if(imp>impbase)kgI=peso*(imp-impbase)/(100-impbase);
+    let kgU=0;const pLI=peso-kgI;
+    if(umid>umbase){const excTotal=umid-umbase;if(umid<=limsec){kgU=pLI*(excTotal/(100-umbase));}else{const f1=limsec-umbase;const f2=umid-limsec+txsec;kgU=pLI*((f1+f2)/(100-umbase));}}
+    let kgD=0;const pLiqAnte=pLI-kgU;if(def>defbase)kgD=pLiqAnte*(def-defbase)/(100-defbase);
+    const tD=(kgI+kgU+kgD)/60*preco;
+    const pL=peso-kgI-kgU-kgD;const vL=valorB-tD;
+    const pctDesc=valorB>0?(tD/valorB*100):0;
+    resumo.style.display='grid';
+    document.getElementById('cr_sacas').textContent=(pL/60).toFixed(2);
+    document.getElementById('cr_valor').textContent='R$ '+vL.toLocaleString('pt-BR',{minimumFractionDigits:2});
+    document.getElementById('cr_desc_total').textContent='R$ '+tD.toLocaleString('pt-BR',{minimumFractionDigits:2});
+    document.getElementById('cr_pct_desc').textContent=pctDesc.toFixed(2)+'%';
+  },100);
+};
+
+// Animação no resultado da amostra
+const _origAnalisar=analisar;
+window.analisar=function(){
+  _origAnalisar();
+  const el=document.getElementById('resultadoAmostra');
+  if(el&&el.style.display!=='none'){el.classList.remove('slide-in');void el.offsetWidth;el.classList.add('slide-in');}
+};
+
+// PWA: adicionar ao homescreen hint
+window.addEventListener('load',()=>{
+  updQuota();
+  // Aplicar última cultura
+  document.getElementById('produtoAmostra').value=ultimaCultura;
+  updF();
+});
+
+// Tecla ESC fecha modal
+document.addEventListener('keydown',e=>{if(e.key==='Escape')cm();});
+
+// Scroll suave para resultado
+const _origAnalisar2=window.analisar;
+window.analisar=function(){
+  _origAnalisar2();
+  setTimeout(()=>{
+    const el=document.getElementById('resultadoAmostra');
+    if(el&&el.style.display!=='none')el.scrollIntoView({behavior:'smooth',block:'nearest'});
+  },200);
+};
+
+
+// ========== ABA EMPRESA ==========
+let cargas = JSON.parse(localStorage.getItem('gc_cargas')||'[]');
+let empConfig = JSON.parse(localStorage.getItem('gc_emp_config')||'{}');
+
+function initEmpresa(){
+  updEmpHeader();
+  renderCargas();
+  updStats();
+}
+
+function toggleConfig(){
+  const el=document.getElementById('configEmpresa');
+  const show=el.style.display==='none';
+  el.style.display=show?'block':'none';
+  if(show){
+    document.getElementById('emp_nome').value=empConfig.nome||'';
+    document.getElementById('emp_cnpj').value=empConfig.cnpj||'';
+    document.getElementById('emp_cidade').value=empConfig.cidade||'';
+    document.getElementById('emp_resp').value=empConfig.resp||'';
+    document.getElementById('emp_mapa').value=empConfig.mapa||'';
+  }
+}
+
+function salvarConfigEmpresa(){
+  empConfig={
+    nome:document.getElementById('emp_nome').value.trim(),
+    cnpj:document.getElementById('emp_cnpj').value.trim(),
+    cidade:document.getElementById('emp_cidade').value.trim(),
+    resp:document.getElementById('emp_resp').value.trim(),
+    mapa:document.getElementById('emp_mapa').value.trim(),
+  };
+  localStorage.setItem('gc_emp_config',JSON.stringify(empConfig));
+  updEmpHeader();
+  document.getElementById('configEmpresa').style.display='none';
+}
+
+function updEmpHeader(){
+  const n=document.getElementById('empNomeDisplay');
+  const c=document.getElementById('empCidadeDisplay');
+  const r=document.getElementById('empRespDisplay');
+  if(n)n.textContent=empConfig.nome||'Empresa não configurada';
+  if(c)c.textContent=empConfig.cidade?(empConfig.cnpj?empConfig.cidade+' • CNPJ: '+empConfig.cnpj:empConfig.cidade):'';
+  if(r)r.textContent=empConfig.resp?(empConfig.mapa?'Resp: '+empConfig.resp+' • MAPA: '+empConfig.mapa:'Resp: '+empConfig.resp):'';
+}
+
+function registrarCarga(){
+  const placa=document.getElementById('c_placa').value.trim().toUpperCase();
+  const prod=document.getElementById('c_produtor').value.trim();
+  const cult=document.getElementById('c_cultura').value;
+  const peso=+document.getElementById('c_peso').value||0;
+  const tipo=document.getElementById('c_tipo').value;
+  const umid=document.getElementById('c_umidade').value;
+  const obs=document.getElementById('c_obs').value.trim();
+  if(!prod&&!placa){alert('Informe ao menos a placa ou o produtor.');return;}
+  const now=new Date();
+  const carga={
+    id:'C'+Date.now(),
+    data:now.toLocaleDateString('pt-BR'),
+    hora:now.getHours().toString().padStart(2,'0')+':'+now.getMinutes().toString().padStart(2,'0'),
+    placa:placa||'—',
+    produtor:prod||'—',
+    cultura:cult,
+    peso,
+    tipo,
+    umidade:umid||'—',
+    obs
+  };
+  cargas.unshift(carga);
+  if(cargas.length>500)cargas.pop();
+  localStorage.setItem('gc_cargas',JSON.stringify(cargas));
+  // Limpar form
+  ['c_placa','c_produtor','c_peso','c_umidade','c_obs'].forEach(id=>{document.getElementById(id).value='';});
+  renderCargas();
+  updStats();
+}
+
+function renderCargas(){
+  const el=document.getElementById('cargaLista');
+  const buscaProd=(document.getElementById('filtro_produtor')?.value||'').toLowerCase();
+  const buscaCult=document.getElementById('filtro_cultura')?.value||'';
+  const buscaTipo=document.getElementById('filtro_tipo')?.value||'';
+  let lista=cargas.filter(c=>{
+    if(buscaProd&&!c.produtor.toLowerCase().includes(buscaProd)&&!c.placa.toLowerCase().includes(buscaProd))return false;
+    if(buscaCult&&c.cultura!==buscaCult)return false;
+    if(buscaTipo&&!c.tipo.startsWith(buscaTipo))return false;
+    return true;
+  });
+  if(!lista.length){el.innerHTML='<div class="emp-empty">Nenhuma carga encontrada.</div>';return;}
+  const emojis={Soja:'🌱',Milho:'🌽','Feijão':'🫘',Arroz:'🌾',Trigo:'🌿'};
+  const tbClass=t=>t.startsWith('✅')?'tb-ok':t.startsWith('⚠️')?'tb-warn':'tb-bad';
+  el.innerHTML=lista.map(c=>`
+    <div class="carga-item">
+      <div class="carga-header">
+        <span class="carga-id">${emojis[c.cultura]||'🌾'} ${c.placa} — ${c.produtor}</span>
+        <div style="display:flex;align-items:center;gap:5px">
+          <span class="carga-time">${c.data} ${c.hora}</span>
+          <button class="carga-del" onclick="deletarCarga('${c.id}')" title="Remover">✕</button>
+        </div>
+      </div>
+      <div class="carga-tipo"><span class="tipo-badge ${tbClass(c.tipo)}">${c.tipo}</span></div>
+      <div class="carga-detail">${c.cultura} • ${c.peso?c.peso.toLocaleString('pt-BR')+' kg':''} ${c.umidade!=='—'?'• Umidade: '+c.umidade+'%':''} ${c.obs?'• '+c.obs:''}</div>
+    </div>`).join('');
+}
+
+function deletarCarga(id){
+  cargas=cargas.filter(c=>c.id!==id);
+  localStorage.setItem('gc_cargas',JSON.stringify(cargas));
+  renderCargas();
+  updStats();
+}
+
+function limparCargas(){
+  if(!confirm('Deseja apagar todas as cargas registradas? Esta ação não pode ser desfeita.'))return;
+  cargas=[];
+  localStorage.setItem('gc_cargas',JSON.stringify(cargas));
+  renderCargas();
+  updStats();
+}
+
+function updStats(){
+  const hoje=new Date().toLocaleDateString('pt-BR');
+  const cHoje=cargas.filter(c=>c.data===hoje);
+  document.getElementById('stat_cargas').textContent=cHoje.length;
+  const pesoTotal=cHoje.reduce((s,c)=>s+(c.peso||0),0);
+  document.getElementById('stat_peso').textContent=pesoTotal>=1000?(pesoTotal/1000).toFixed(1)+'t':pesoTotal+'kg';
+  if(cHoje.length>0){
+    const freq={};cHoje.forEach(c=>{freq[c.cultura]=(freq[c.cultura]||0)+1;});
+    const mais=Object.entries(freq).sort((a,b)=>b[1]-a[1])[0];
+    const emojis={Soja:'🌱',Milho:'🌽','Feijão':'🫘',Arroz:'🌾',Trigo:'🌿'};
+    document.getElementById('stat_cult').textContent=(emojis[mais[0]]||'')+' '+mais[0];
+  }else{document.getElementById('stat_cult').textContent='—';}
+}
+
+function exportarCSV(){
+  if(!cargas.length){alert('Nenhuma carga para exportar.');return;}
+  const header='Data,Hora,Placa,Produtor,Cultura,Peso(kg),Tipo/Resultado,Umidade(%),Observações';
+  const rows=cargas.map(c=>[
+    c.data,c.hora,c.placa,`"${c.produtor}"`,c.cultura,c.peso||'',`"${c.tipo}"`,c.umidade,`"${c.obs||''}"`
+  ].join(','));
+  const csv='﻿'+header+'
+'+rows.join('
+');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  const hoje=new Date().toLocaleDateString('pt-BR').replace(/\//g,'-');
+  a.href=url;a.download=`GraoCerto_Cargas_${hoje}.csv`;
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+// ========== INIT ==========
+renderQBtns();
+renderGloss(GLOSS);
+renderFaq('todos');
+document.getElementById('produtoAmostra').value=ultimaCultura;
+updF();
+initEmpresa();
+</script>
+</body>
+</html>
